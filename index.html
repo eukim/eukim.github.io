@@ -111,7 +111,7 @@
   .group h3 { display: flex; align-items: center; gap: .6rem; font: 400 1.6rem/1 var(--serif); margin: 0 0 .5rem; }
   .swatch { width: .8rem; height: .8rem; border-radius: 2px; flex: none; }
   .project {
-    display: grid; grid-template-columns: 8.5rem 1fr auto; gap: 1.5rem; align-items: center;
+    display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 1.5rem; align-items: center;
     padding: 1.1rem .5rem; border-top: 1px solid var(--glaze); scroll-margin-top: 1.5rem;
   }
   .project:target { background: var(--glaze); }
@@ -119,9 +119,8 @@
     .project:target { animation: flash 1.6s ease-out; }
     @keyframes flash { from { background: var(--music); } }
   }
-  .thumb { width: 8.5rem; aspect-ratio: 4/3; object-fit: cover; border-radius: 3px; background: var(--glaze); }
-  .thumb.fit { object-fit: contain; padding: .6rem; }
-  .thumb.pixel { image-rendering: pixelated; padding: 0; }
+  .thumb { width: 6.5rem; aspect-ratio: 1; object-fit: contain; border-radius: 3px; }
+  .thumb.pixel { image-rendering: pixelated; }
   .clip.narrow { overflow: visible; } /* label runs past a one-year bar into the empty space after it */
   .thumb.blank { display: grid; place-items: center; font: 400 2.6rem/1 var(--serif); color: var(--moss); }
   .project h4 { font: 400 1.6rem/1.1 var(--serif); margin: 0 0 .3rem; }
@@ -149,8 +148,8 @@
     .highlights { grid-template-columns: 1fr; }
     .about { grid-template-columns: 1fr; }
     .about img { max-width: 16rem; order: -1; }
-    .project { grid-template-columns: 5.5rem 1fr; gap: 1rem; align-items: start; }
-    .thumb { width: 5.5rem; }
+    .project { grid-template-columns: 5rem 1fr; gap: 1rem; align-items: start; }
+    .thumb { width: 5rem; }
     .project .go { grid-column: 2; }
   }
   @media (max-width: 480px) {
@@ -260,7 +259,7 @@
         <h3><span class="swatch" style="background:var(--code)"></span>Code</h3>
 
         <article class="project" id="slime">
-          <img class="thumb fit pixel" src="Slime.gif" alt="Animated slime from Spawn of Slime">
+          <img class="thumb pixel" src="Slime.gif" alt="Animated slime from Spawn of Slime">
           <div>
             <h4>Spawn of Slime</h4>
             <p class="when">2024</p>
@@ -270,7 +269,7 @@
         </article>
 
         <article class="project" id="splitit">
-          <img class="thumb fit" src="split.it.png" alt="split.it spreadsheet">
+          <img class="thumb" src="split.it.png" alt="split.it spreadsheet">
           <div>
             <h4>split.it</h4>
             <p class="when">2022</p>
@@ -280,7 +279,7 @@
         </article>
 
         <article class="project" id="spotify">
-          <img class="thumb fit" src="Spotify.png" alt="Spotify player recreation">
+          <img class="thumb" src="Spotify.png" alt="Spotify player recreation">
           <div>
             <h4>Spotify Player</h4>
             <p class="when">2020</p>
@@ -290,7 +289,7 @@
         </article>
 
         <article class="project" id="participoints">
-          <img class="thumb fit" src="Fremd.png" alt="ParticiPoints">
+          <img class="thumb" src="Fremd.png" alt="ParticiPoints">
           <div>
             <h4>ParticiPoints</h4>
             <p class="when">2015–2016 (retired)</p>
@@ -300,7 +299,7 @@
         </article>
 
         <article class="project" id="potateo">
-          <img class="thumb fit" src="Fremd.png" alt="Potate-O">
+          <img class="thumb" src="Fremd.png" alt="Potate-O">
           <div>
             <h4>Potate-O</h4>
             <p class="when">2012–2013</p>
@@ -324,7 +323,7 @@
         </article>
 
         <article class="project" id="fiverr">
-          <img class="thumb fit" src="fiverr.png" alt="Fiverr">
+          <img class="thumb" src="fiverr.png" alt="Fiverr">
           <div>
             <h4>Freelance on Fiverr</h4>
             <p class="when">2022–<span class="now">now</span></p>
@@ -338,7 +337,7 @@
         <h3><span class="swatch" style="background:var(--ventures)"></span>Ventures</h3>
 
         <article class="project" id="collab">
-          <img class="thumb fit" src="CollabSpot.png" alt="Collab Spot">
+          <img class="thumb" src="CollabSpot.png" alt="Collab Spot">
           <div>
             <h4>Collab Spot</h4>
             <p class="when">2022–2024 (retired)</p>
@@ -348,7 +347,7 @@
         </article>
 
         <article class="project" id="brockway">
-          <img class="thumb fit" src="BrockwayStreet.jpg" alt="Brockway Street clothing">
+          <img class="thumb" src="BrockwayStreet.jpg" alt="Brockway Street clothing">
           <div>
             <h4>Brockway Street</h4>
             <p class="when">2017–2019</p>
