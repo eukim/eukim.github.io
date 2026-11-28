@@ -152,10 +152,14 @@
   .project .go { white-space: nowrap; }
 
   /* ---------- About ---------- */
-  .about { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: clamp(2rem, 5vw, 4rem); }
+  .about { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
   .about p { margin: 0 0 1rem; max-width: 34rem; font-size: 1.1rem; }
   .about p:first-child { font: 400 1.9rem/1.2 var(--serif); }
-  .about img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 3px; background: var(--glaze); }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0; }
+  .sides figure { margin: 0; }
+  .sides img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 3px; background: var(--glaze); }
+  .sides figcaption { font: 400 1.15rem/1.2 var(--serif); margin-top: .5rem; }
+  .sides figcaption span { display: block; font: 400 .82rem/1.4 var(--sans); color: var(--moss); }
 
   /* ---------- Contact ---------- */
   .contact { padding-block: var(--section-gap) 2rem; }
@@ -169,7 +173,7 @@
   @media (max-width: 820px) {
     .highlights { grid-template-columns: 1fr; }
     .about { grid-template-columns: 1fr; }
-    .about img { max-width: 16rem; order: -1; }
+    .sides { order: -1; max-width: 26rem; }
     .project { grid-template-columns: 5rem 1fr; gap: 1rem; align-items: start; }
     .thumb { width: 5rem; }
     .project .go { grid-column: 2; }
@@ -482,7 +486,10 @@
           <p>Among my wide array of hard and soft skills, programming is one of my creative outlets. As such, I enjoy tinkering with a few projects here and there, including this portfolio.</p>
           <p>When I'm not working, I'm producing music, gaming, or playing sports.</p>
         </div>
-        <img src="NewHeadshot.jpg" alt="Portrait of Eugene Kim">
+        <div class="sides">
+          <figure><img src="NewHeadshot.jpg" alt="Portrait of Eugene Kim"><figcaption>Eugene<span>Product manager</span></figcaption></figure>
+          <figure><img src="MiroStage.jpg" alt="Eugene performing as Miro at Borahae Con 2026" loading="lazy"><figcaption>Miro<span>Borahae Con 2026</span></figcaption></figure>
+        </div>
       </div>
     </section>
 
