@@ -73,8 +73,7 @@
     border-radius: 3px; padding: .3rem .55rem; text-decoration: none; overflow: clip; white-space: nowrap;
     font: 500 .82rem/1.15 var(--sans); color: var(--ink);
   }
-  .clip > span { position: sticky; left: calc(var(--label) + .55rem); display: inline-flex; flex-direction: column; justify-content: space-between; height: 100%; }
-  .clip em { font-style: normal; font-size: .72rem; color: var(--moss); font-variant-numeric: tabular-nums; }
+  .clip > span { position: sticky; left: calc(var(--label) + .55rem); display: inline-flex; flex-direction: column; justify-content: center; height: 100%; }
   .clip:hover { box-shadow: inset 0 0 0 1px var(--ink); }
   .clip.live::after { /* still running */
     content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 12px;
@@ -123,8 +122,6 @@
   .thumb.pixel { image-rendering: pixelated; }
   .thumb.blend { mix-blend-mode: multiply; } /* lets white backgrounds in logos take on the page colour */
   .clip.narrow { white-space: normal; padding-inline: .35rem; font-size: .76rem; line-height: 1.1; }
-  .clip.narrow > span { justify-content: center; }
-  .clip.narrow em { display: none; } /* one-year bars: name only; the date is on the ruler and in Work */
   .thumb.blank { display: grid; place-items: center; font: 400 2.6rem/1 var(--serif); color: var(--moss); }
   .project h4 { font: 400 1.6rem/1.1 var(--serif); margin: 0 0 .3rem; }
   .project .when { font-size: .88rem; color: var(--moss); margin: 0 0 .35rem; font-variant-numeric: tabular-nums; }
@@ -196,32 +193,32 @@
           <div class="lane v">
             <div class="lane-name">Ventures<small>Companies I started</small></div>
             <div class="lane-body">
-              <a class="clip" href="#brockway" style="--s:5;--w:3"><span>Brockway Street<em>2017–2019</em></span></a>
-              <a class="clip" href="#collab" style="--s:10;--w:3"><span>Collab Spot<em>2022–2024</em></span></a>
+              <a class="clip" href="#brockway" style="--s:5;--w:3"><span>Brockway Street</span></a>
+              <a class="clip" href="#collab" style="--s:10;--w:3"><span>Collab Spot</span></a>
             </div>
           </div>
 
           <div class="lane c">
             <div class="lane-name">Code<small>Games and tools</small></div>
             <div class="lane-body">
-              <a class="clip" href="#potateo" style="--s:0;--w:2"><span>Potate-O<em>2012–13</em></span></a>
-              <a class="clip" href="#participoints" style="--s:3;--w:2"><span>ParticiPoints<em>2015–16</em></span></a>
-              <a class="clip narrow" href="#spotify" style="--s:8;--w:1"><span>Spotify<em>2020</em></span></a>
-              <a class="clip narrow" href="#splitit" style="--s:10;--w:1"><span>split.it<em>2022</em></span></a>
-              <a class="clip narrow" href="#slime" style="--s:12;--w:1" title="Spawn of Slime, 2024"><span>Spawn of Slime<em>2024</em></span></a>
+              <a class="clip" href="#potateo" style="--s:0;--w:2"><span>Potate-O</span></a>
+              <a class="clip" href="#participoints" style="--s:3;--w:2"><span>ParticiPoints</span></a>
+              <a class="clip narrow" href="#spotify" style="--s:8;--w:1"><span>Spotify</span></a>
+              <a class="clip narrow" href="#splitit" style="--s:10;--w:1"><span>split.it</span></a>
+              <a class="clip narrow" href="#slime" style="--s:12;--w:1" title="Spawn of Slime, 2024"><span>Spawn of Slime</span></a>
             </div>
           </div>
 
           <div class="lane m">
             <div class="lane-name">Music<small>As Miro</small></div>
             <div class="lane-body">
-              <a class="clip live" href="#miro" style="--s:7;--w:8"><span>Miro<em>2019–now</em></span></a>
+              <a class="clip live" href="#miro" style="--s:7;--w:8"><span>Miro</span></a>
             </div>
           </div>
           <div class="lane m">
             <div class="lane-name"><small>For hire</small></div>
             <div class="lane-body">
-              <a class="clip live" href="#fiverr" style="--s:10;--w:5"><span>Fiverr Freelance<em>2022–now</em></span></a>
+              <a class="clip live" href="#fiverr" style="--s:10;--w:5"><span>Fiverr Freelance</span></a>
             </div>
           </div>
 
