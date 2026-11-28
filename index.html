@@ -115,6 +115,13 @@
 
   /* ---------- Highlights ---------- */
   .highlights { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 3vw, 2.5rem); list-style: none; margin: 0; padding: 0; }
+
+  /* YouTube: thumbnail first, the player loads on click */
+  .yt { display: block; position: relative; aspect-ratio: 16/9; border-radius: 4px; overflow: hidden; background: var(--glaze); margin-bottom: 1.1rem; }
+  .yt img, .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
+  .yt .play { position: absolute; left: 50%; top: 50%; width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; border-radius: 50%; background: var(--plum); box-shadow: 0 6px 18px -6px rgba(27,42,36,.5); }
+  .yt .play::after { content: ""; position: absolute; left: 1.3rem; top: 1rem; border: .7rem solid transparent; border-left: 1.1rem solid #fff; border-right: 0; }
+  .yt:hover .play, .yt:focus-visible .play { background: var(--ink); }
   .highlights .yr { font: 400 3rem/1 var(--serif); display: block; font-variant-numeric: lining-nums; }
   .highlights h3 { font: 500 1.08rem/1.35 var(--sans); margin: .75rem 0 .35rem; }
   .highlights p { margin: 0 0 .75rem; color: var(--moss); font-size: .97rem; }
@@ -133,6 +140,7 @@
     @keyframes flash { from { background: var(--code); } }
   }
   .thumb { width: 6.5rem; aspect-ratio: 1; object-fit: contain; border-radius: 3px; }
+  .thumb.round { border-radius: 50%; }
   .thumb.pixel { image-rendering: pixelated; }
   .thumb.blend { mix-blend-mode: multiply; } /* lets white backgrounds in logos take on the page colour */
   .clip.narrow { white-space: normal; padding-inline: .35rem; font-size: .76rem; line-height: 1.1; }
@@ -178,6 +186,26 @@
   .clip::after, .clip.live::after { content: ""; position: absolute; left: -3px; right: auto; top: auto; bottom: calc(.55rem - 3px); width: 9px; height: 9px; border-radius: 50%; background: var(--ink); opacity: 1; }
   .clip.live::after { left: auto; right: -4px; background: var(--plum); }
   .clip:hover::before, .clip:hover::after { background: var(--plum); }
+
+  /* Featured Miro track, nested under the Miro entry */
+  .player { margin: -.4rem .5rem 1.1rem calc(6.5rem + 2rem); padding: 1rem 1.15rem; background: #fff; border-radius: 6px; }
+  .player .top { display: flex; align-items: center; gap: .9rem; }
+  .player .pp { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--plum); border: 0; position: relative; flex: none; cursor: pointer; }
+  .player .pp::after { content: ""; position: absolute; left: .95rem; top: .72rem; border: .53rem solid transparent; border-left: .8rem solid #fff; border-right: 0; }
+  .player .pp[aria-pressed="true"]::after { left: .8rem; top: .75rem; width: .3rem; height: 1rem; border: 0; background: #fff; box-shadow: .5rem 0 0 #fff; }
+  .player .pp:hover { background: var(--ink); }
+  .player .meta { min-width: 0; }
+  .player .title { font: 400 1.3rem/1.1 var(--serif); margin: 0; }
+  .player .by { font-size: .8rem; color: var(--moss); margin: .15rem 0 0; }
+  .player .seek { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; }
+  .player .t { font-size: .78rem; color: var(--moss); font-variant-numeric: tabular-nums; min-width: 2.2rem; }
+  .player input[type=range] { flex: 1; accent-color: var(--plum); height: 4px; cursor: pointer; }
+  .player .on { display: flex; gap: 1.1rem; margin-top: .75rem; font-size: .85rem; flex-wrap: wrap; }
+  .player .on a { display: inline-flex; align-items: center; gap: .4rem; color: var(--ink); text-decoration: none; }
+  .player .on a:hover { color: var(--plum); }
+  .player .on img { width: 18px; height: 18px; border-radius: 4px; object-fit: contain; }
+  @media (max-width: 820px) { .player { margin-left: calc(5rem + 1.5rem); margin-right: 0; } }
+  @media (max-width: 480px) { .player { margin-left: 0; } }
 </style>
 </head>
 <body>
@@ -255,22 +283,22 @@
       <h2>Highlights</h2>
       <ol class="highlights">
         <li>
+          <a class="yt" href="https://www.youtube.com/watch?v=loXaCTIz2gM" data-id="loXaCTIz2gM" data-start="0" aria-label="Play “she” on YouTube"><img src="https://i.ytimg.com/vi/loXaCTIz2gM/hqdefault.jpg" alt="" loading="lazy"><span class="play" aria-hidden="true"></span></a>
           <span class="yr">2019</span>
           <h3>OnRecord</h3>
           <p>Won a local music competition with “she,” a hip-hop track made in collaboration with Will Ouyang and Ross Patten.</p>
-          <a class="plink" href="https://www.youtube.com/watch?v=loXaCTIz2gM">Listen on YouTube</a>
         </li>
         <li>
+          <a class="yt" href="https://www.youtube.com/watch?v=kDMHMlhyp9c" data-id="kDMHMlhyp9c" data-start="0" aria-label="Play the Voice of America interview"><img src="https://i.ytimg.com/vi/kDMHMlhyp9c/hqdefault.jpg" alt="" loading="lazy"><span class="play" aria-hidden="true"></span></a>
           <span class="yr">2020</span>
           <h3>Voice of America</h3>
           <p>Interviewed on growing up Korean American and chasing what I love.</p>
-          <a class="plink" href="https://www.youtube.com/watch?v=kDMHMlhyp9c">Watch the interview</a>
         </li>
         <li>
+          <a class="yt" href="https://www.youtube.com/live/ojL9Mq7XmB8?t=1500" data-id="ojL9Mq7XmB8" data-start="1500" aria-label="Play the Borahae Con set"><img src="https://i.ytimg.com/vi/ojL9Mq7XmB8/hqdefault.jpg" alt="" loading="lazy"><span class="play" aria-hidden="true"></span></a>
           <span class="yr">2026</span>
           <h3>Borahae Con</h3>
           <p>Played the headline set at the Capitol Theatre in Tennessee.</p>
-          <a class="plink" href="https://www.youtube.com/live/ojL9Mq7XmB8?t=1500">Watch the set</a>
         </li>
       </ol>
     </section>
@@ -347,7 +375,7 @@
     
        
         <article class="project" id="miro">
-          <img class="thumb" src="Miro.jpg" alt="Miro cover art">
+          <img class="thumb round" src="Miro.jpg" alt="Miro cover art">
           <div>
             <h4>Miro</h4>
             <p class="when">2019–<span class="now">now</span></p>
@@ -355,6 +383,26 @@
           </div>
           <a class="plink go" href="https://linktr.ee/_miro">Listen</a>
         </article>
+        <div class="player" aria-label="Featured track by Miro">
+          <audio preload="none" src="until-we-meet-again.mp3"></audio>
+          <div class="top">
+            <button class="pp" type="button" aria-pressed="false" aria-label="Play"></button>
+            <div class="meta">
+              <p class="title">Until We Meet Again (無下限)</p>
+              <p class="by">Featured track by Miro</p>
+            </div>
+          </div>
+          <div class="seek">
+            <span class="t cur">0:00</span>
+            <input type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+            <span class="t dur">0:00</span>
+          </div>
+          <div class="on">
+            <a href="https://linktr.ee/_miro"><img src="Spotify.png" alt="">Spotify</a>
+            <a href="https://linktr.ee/_miro"><img src="AppleMusic.webp" alt="">Apple Music</a>
+            <a href="https://linktr.ee/_miro"><img src="YTMusic.png" alt="">YouTube Music</a>
+          </div>
+        </div>
       </div>
        
 
@@ -412,6 +460,37 @@
   // On narrow screens, open the timeline at the present day.
   const s = document.querySelector('.tracks-scroll');
   if (s) s.scrollLeft = s.scrollWidth;
+
+  // Swap a YouTube thumbnail for the real player when it's clicked.
+  document.querySelectorAll('.yt').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${a.dataset.id}?autoplay=1&start=${a.dataset.start}`;
+    f.title = a.getAttribute('aria-label');
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    const box = document.createElement('div');
+    box.className = 'yt';
+    box.appendChild(f);
+    a.replaceWith(box);
+  }));
+
+  // Featured track player
+  document.querySelectorAll('.player').forEach(p => {
+    const audio = p.querySelector('audio'), btn = p.querySelector('.pp'), seek = p.querySelector('input'),
+          cur = p.querySelector('.cur'), dur = p.querySelector('.dur');
+    const fmt = t => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00';
+    const set = playing => { btn.setAttribute('aria-pressed', playing); btn.setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
+    btn.addEventListener('click', () => audio.paused ? audio.play() : audio.pause());
+    audio.addEventListener('play', () => set(true));
+    audio.addEventListener('pause', () => set(false));
+    audio.addEventListener('loadedmetadata', () => { dur.textContent = fmt(audio.duration); });
+    audio.addEventListener('timeupdate', () => {
+      cur.textContent = fmt(audio.currentTime);
+      if (audio.duration) seek.value = audio.currentTime / audio.duration * 100;
+    });
+    seek.addEventListener('input', () => { if (audio.duration) audio.currentTime = seek.value / 100 * audio.duration; });
+  });
 </script>
 </body>
 </html>
