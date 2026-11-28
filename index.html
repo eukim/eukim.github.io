@@ -22,9 +22,9 @@
     --ink: #1B2A24;       /* text */
     --moss: #5B6E64;      /* secondary text */
     --plum: #74336B;      /* the one accent */
-    --ventures: #E6D6B0;  /* wheat */
-    --code: #B4D0BE;      /* deep celadon */
-    --music: #DDC1D8;     /* pale plum */
+    --ventures: #74336B;  /* deep plum */
+    --code: #D9C3D5;      /* pale plum */
+    --music: #B0849F;     /* mid plum */
     --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
     --sans: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
     --label: 7.5rem;
@@ -77,9 +77,9 @@
   .clip:hover { box-shadow: inset 0 0 0 1px var(--ink); }
   .clip.live::after { /* still running */
     content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 12px;
-    background: repeating-linear-gradient(135deg, var(--plum) 0 1.5px, transparent 1.5px 5px); opacity: .55;
+    background: repeating-linear-gradient(135deg, var(--ink) 0 1.5px, transparent 1.5px 5px); opacity: .45;
   }
-  .v .clip { background: var(--ventures); }
+  .v .clip { background: var(--ventures); color: #fff; }
   .c .clip { background: var(--code); }
   .m .clip { background: var(--music); }
   .playhead {
@@ -116,7 +116,7 @@
   .project:target { background: var(--glaze); }
   @media (prefers-reduced-motion: no-preference) {
     .project:target { animation: flash 1.6s ease-out; }
-    @keyframes flash { from { background: var(--music); } }
+    @keyframes flash { from { background: var(--code); } }
   }
   .thumb { width: 6.5rem; aspect-ratio: 1; object-fit: contain; border-radius: 3px; }
   .thumb.pixel { image-rendering: pixelated; }
@@ -190,13 +190,6 @@
             </div>
           </div>
 
-          <div class="lane v">
-            <div class="lane-name">Ventures<small>Companies I started</small></div>
-            <div class="lane-body">
-              <a class="clip" href="#brockway" style="--s:5;--w:3"><span>Brockway Street</span></a>
-              <a class="clip" href="#collab" style="--s:10;--w:3"><span>Collab Spot</span></a>
-            </div>
-          </div>
 
           <div class="lane c">
             <div class="lane-name">Code<small>Games and tools</small></div>
@@ -219,6 +212,14 @@
             <div class="lane-name"><small>For hire</small></div>
             <div class="lane-body">
               <a class="clip live" href="#fiverr" style="--s:10;--w:5"><span>Fiverr Freelance</span></a>
+            </div>
+          </div>
+
+          <div class="lane v">
+            <div class="lane-name">Ventures<small>Companies I started</small></div>
+            <div class="lane-body">
+              <a class="clip" href="#brockway" style="--s:5;--w:3"><span>Brockway Street</span></a>
+              <a class="clip" href="#collab" style="--s:10;--w:3"><span>Collab Spot</span></a>
             </div>
           </div>
 
