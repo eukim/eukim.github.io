@@ -22,12 +22,13 @@
     --ink: #1B2A24;       /* text */
     --moss: #5B6E64;      /* secondary text */
     --plum: #74336B;      /* the one accent */
-    --ventures: #E6D6B0;  /* wheat */
-    --code: #B4D0BE;      /* deep celadon */
-    --music: #DDC1D8;     /* pale plum */
+    --ventures: #74336B;  /* deep plum */
+    --code: #D9C3D5;      /* pale plum */
+    --music: #B0849F;     /* mid plum */
     --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
     --sans: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
     --label: 7.5rem;
+    --section-gap: clamp(3.5rem, 7vw, 5rem); /* one gap between every section */
   }
   *, *::before, *::after { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -45,13 +46,13 @@
   header.top nav a:hover { color: var(--ink); }
 
   /* ---------- Intro ---------- */
-  .intro { padding-block: clamp(3.5rem, 10vw, 7.5rem) clamp(2.5rem, 6vw, 4rem); }
+  .intro { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2rem, 4vw, 2.75rem); }
   .intro h1 { font: 400 clamp(2.6rem, 6.6vw, 5.4rem)/1.02 var(--serif); letter-spacing: -.01em; margin: 0; max-width: 15ch; }
   .intro p { color: var(--moss); max-width: 34rem; font-size: 1.1rem; margin: 1.75rem 0 0; }
 
   /* ---------- Timeline ---------- */
   .tracks-scroll { overflow-x: auto; padding-bottom: .5rem; }
-  .arrangement { position: relative; min-width: 760px; }
+  .arrangement { position: relative; min-width: 1000px; }
   .ruler, .lane { display: grid; grid-template-columns: var(--label) 1fr; }
   .ruler .ticks { position: relative; height: 1.9rem; border-bottom: 1px solid var(--ink); }
   .ruler .ticks span { position: absolute; bottom: .45rem; font-size: .82rem; color: var(--moss); font-variant-numeric: tabular-nums; transform: translateX(-50%); }
@@ -73,14 +74,13 @@
     border-radius: 3px; padding: .3rem .55rem; text-decoration: none; overflow: clip; white-space: nowrap;
     font: 500 .82rem/1.15 var(--sans); color: var(--ink);
   }
-  .clip > span { position: sticky; left: calc(var(--label) + .55rem); display: inline-flex; flex-direction: column; justify-content: space-between; height: 100%; }
-  .clip em { font-style: normal; font-size: .72rem; color: var(--moss); font-variant-numeric: tabular-nums; }
+  .clip > span { position: sticky; left: calc(var(--label) + 2px); display: inline-flex; flex-direction: column; justify-content: center; height: 100%; }
   .clip:hover { box-shadow: inset 0 0 0 1px var(--ink); }
   .clip.live::after { /* still running */
     content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 12px;
-    background: repeating-linear-gradient(135deg, var(--plum) 0 1.5px, transparent 1.5px 5px); opacity: .55;
+    background: repeating-linear-gradient(135deg, var(--ink) 0 1.5px, transparent 1.5px 5px); opacity: .45;
   }
-  .v .clip { background: var(--ventures); }
+  .v .clip { background: var(--ventures); color: #fff; }
   .c .clip { background: var(--code); }
   .m .clip { background: var(--music); }
   .playhead {
@@ -95,7 +95,7 @@
   .tracks-note { font-size: .88rem; color: var(--moss); margin: .9rem 0 0; }
 
   /* ---------- Section scaffolding ---------- */
-  section.block { padding-top: clamp(4.5rem, 10vw, 7.5rem); }
+  section.block { padding-top: var(--section-gap); }
   .block > h2 { font: 400 2rem/1 var(--serif); margin: 0 0 1.75rem; border-bottom: 1px solid var(--ink); padding-bottom: .9rem; }
   .plink { color: var(--plum); text-underline-offset: 3px; }
   .plink:hover { text-decoration-thickness: 2px; }
@@ -107,23 +107,22 @@
   .highlights p { margin: 0 0 .75rem; color: var(--moss); font-size: .97rem; }
 
   /* ---------- Work ---------- */
-  .group + .group { margin-top: clamp(2.75rem, 6vw, 4rem); }
+  .group + .group { margin-top: clamp(2.25rem, 4vw, 3rem); }
   .group h3 { display: flex; align-items: center; gap: .6rem; font: 400 1.6rem/1 var(--serif); margin: 0 0 .5rem; }
   .swatch { width: .8rem; height: .8rem; border-radius: 2px; flex: none; }
   .project {
-    display: grid; grid-template-columns: 8.5rem 1fr auto; gap: 1.5rem; align-items: center;
+    display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 1.5rem; align-items: center;
     padding: 1.1rem .5rem; border-top: 1px solid var(--glaze); scroll-margin-top: 1.5rem;
   }
   .project:target { background: var(--glaze); }
   @media (prefers-reduced-motion: no-preference) {
     .project:target { animation: flash 1.6s ease-out; }
-    @keyframes flash { from { background: var(--music); } }
+    @keyframes flash { from { background: var(--code); } }
   }
-  .thumb { width: 8.5rem; aspect-ratio: 4/3; object-fit: cover; border-radius: 3px; background: var(--glaze); }
-  .thumb.fit { object-fit: contain; padding: .6rem; }
-  .thumb.pixel { image-rendering: pixelated; padding: 0; }
-  .clip.narrow { white-space: normal; font-size: .72rem; line-height: 1.1; }
-  .clip.narrow em { display: none; }
+  .thumb { width: 6.5rem; aspect-ratio: 1; object-fit: contain; border-radius: 3px; }
+  .thumb.pixel { image-rendering: pixelated; }
+  .thumb.blend { mix-blend-mode: multiply; } /* lets white backgrounds in logos take on the page colour */
+  .clip.narrow { white-space: normal; padding-inline: .35rem; font-size: .76rem; line-height: 1.1; }
   .thumb.blank { display: grid; place-items: center; font: 400 2.6rem/1 var(--serif); color: var(--moss); }
   .project h4 { font: 400 1.6rem/1.1 var(--serif); margin: 0 0 .3rem; }
   .project .when { font-size: .88rem; color: var(--moss); margin: 0 0 .35rem; font-variant-numeric: tabular-nums; }
@@ -138,10 +137,10 @@
   .about img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 3px; background: var(--glaze); }
 
   /* ---------- Contact ---------- */
-  .contact { padding-block: clamp(5rem, 12vw, 9rem) 2.5rem; }
+  .contact { padding-block: var(--section-gap) 2rem; }
   .contact .big { font: 400 clamp(2.4rem, 6vw, 4.5rem)/1.05 var(--serif); margin: 0 0 2rem; max-width: 18ch; }
   .contact .big a { color: var(--plum); text-decoration-thickness: 1px; text-underline-offset: .12em; }
-  .contact ul { list-style: none; padding: 0; margin: 0 0 4rem; display: flex; gap: 1.75rem; flex-wrap: wrap; }
+  .contact ul { list-style: none; padding: 0; margin: 0 0 var(--section-gap); display: flex; gap: 1.75rem; flex-wrap: wrap; }
   .contact ul a { color: var(--moss); text-underline-offset: 3px; }
   .contact ul a:hover { color: var(--ink); }
   footer { color: var(--moss); font-size: .88rem; border-top: 1px solid var(--glaze); padding-top: 1.25rem; }
@@ -150,13 +149,22 @@
     .highlights { grid-template-columns: 1fr; }
     .about { grid-template-columns: 1fr; }
     .about img { max-width: 16rem; order: -1; }
-    .project { grid-template-columns: 5.5rem 1fr; gap: 1rem; align-items: start; }
-    .thumb { width: 5.5rem; }
+    .project { grid-template-columns: 5rem 1fr; gap: 1rem; align-items: start; }
+    .thumb { width: 5rem; }
     .project .go { grid-column: 2; }
   }
   @media (max-width: 480px) {
     header.top nav a:first-child { display: none; }
   }
+
+  /* Timeline style: a line under each name; ongoing projects end in a plum dot at "now" */
+  .clip, .v .clip, .c .clip, .m .clip { background: transparent; color: var(--ink); box-shadow: none; border-radius: 0; padding: .2rem .3rem 0 0; top: .3rem; bottom: .3rem; }
+  .clip:hover { box-shadow: none; color: var(--plum); }
+  .clip > span { justify-content: flex-start; }
+  .clip::before { content: ""; position: absolute; left: 0; right: 0; bottom: .55rem; height: 3px; border-radius: 2px; background: var(--ink); }
+  .clip::after, .clip.live::after { content: ""; position: absolute; left: -3px; right: auto; top: auto; bottom: calc(.55rem - 3px); width: 9px; height: 9px; border-radius: 50%; background: var(--ink); opacity: 1; }
+  .clip.live::after { left: auto; right: -4px; background: var(--plum); }
+  .clip:hover::before, .clip:hover::after { background: var(--plum); }
 </style>
 </head>
 <body>
@@ -192,42 +200,43 @@
             </div>
           </div>
 
-          <div class="lane v">
-            <div class="lane-name">Ventures<small>Companies I started</small></div>
-            <div class="lane-body">
-              <a class="clip" href="#brockway" style="--s:5;--w:3"><span>Brockway Street<em>2017–2019</em></span></a>
-              <a class="clip" href="#collab" style="--s:10;--w:3"><span>Collab Spot<em>2022–2024</em></span></a>
-            </div>
-          </div>
 
           <div class="lane c">
             <div class="lane-name">Code<small>Games and tools</small></div>
             <div class="lane-body">
-              <a class="clip" href="#potateo" style="--s:0;--w:2"><span>Potate-O<em>2012–13</em></span></a>
-              <a class="clip" href="#participoints" style="--s:3;--w:2"><span>ParticiPoints<em>2015–16</em></span></a>
-              <a class="clip" href="#spotify" style="--s:8;--w:1"><span>Spotify<em>2020</em></span></a>
-              <a class="clip" href="#splitit" style="--s:10;--w:1"><span>split.it<em>2022</em></span></a>
-              <a class="clip narrow" href="#slime" style="--s:12;--w:1" title="Spawn of Slime, 2024"><span>Spawn of Slime<em>2024</em></span></a>
+              <a class="clip" href="#potateo" style="--s:0;--w:2"><span>Potate-O</span></a>
+              <a class="clip" href="#participoints" style="--s:3;--w:2"><span>ParticiPoints</span></a>
+              <a class="clip narrow" href="#spotify" style="--s:8;--w:1"><span>Spotify</span></a>
+              <a class="clip narrow" href="#splitit" style="--s:10;--w:1"><span>split.it</span></a>
+              <a class="clip narrow" href="#slime" style="--s:12;--w:1" title="Spawn of Slime, 2024"><span>Spawn of Slime</span></a>
             </div>
           </div>
 
           <div class="lane m">
             <div class="lane-name">Music<small>As Miro</small></div>
             <div class="lane-body">
-              <a class="clip live" href="#miro" style="--s:7;--w:8"><span>Miro<em>2019–now</em></span></a>
+              <a class="clip live" href="#miro" style="--s:7;--w:8"><span>Miro</span></a>
             </div>
           </div>
           <div class="lane m">
             <div class="lane-name"><small>For hire</small></div>
             <div class="lane-body">
-              <a class="clip live" href="#fiverr" style="--s:10;--w:5"><span>Fiverr freelance<em>2022–now</em></span></a>
+              <a class="clip live" href="#fiverr" style="--s:10;--w:5"><span>Fiverr Freelance</span></a>
+            </div>
+          </div>
+
+          <div class="lane v">
+            <div class="lane-name">Ventures<small>Companies I started</small></div>
+            <div class="lane-body">
+              <a class="clip" href="#brockway" style="--s:5;--w:3"><span>Brockway Street</span></a>
+              <a class="clip" href="#collab" style="--s:10;--w:3"><span>Collab Spot</span></a>
             </div>
           </div>
 
           <div class="playhead" aria-hidden="true"></div>
         </div>
       </div>
-      <p class="tracks-note">Select a project to jump to it. Striped ends mean it's still going.</p>
+      <p class="tracks-note">Select a project to jump to it. A plum dot means it's still going.</p>
     </div>
 
     <section class="block" id="highlights">
@@ -235,20 +244,20 @@
       <ol class="highlights">
         <li>
           <span class="yr">2019</span>
-          <h3>Won the OnRecord music competition</h3>
-          <p>With “she,” a hip-hop track made with Will Ouyang and Ross Patten.</p>
+          <h3>OnRecord</h3>
+          <p>Won a local music competition with “she,” a hip-hop track made in collaboration with Will Ouyang and Ross Patten.</p>
           <a class="plink" href="https://www.youtube.com/watch?v=loXaCTIz2gM">Listen on YouTube</a>
         </li>
         <li>
           <span class="yr">2020</span>
-          <h3>Interviewed by Voice of America</h3>
-          <p>On growing up Korean American and chasing what I love.</p>
+          <h3>Voice of America</h3>
+          <p>Interviewed on growing up Korean American and chasing what I love.</p>
           <a class="plink" href="https://www.youtube.com/watch?v=kDMHMlhyp9c">Watch the interview</a>
         </li>
         <li>
           <span class="yr">2026</span>
-          <h3>Headlined Borahae Con</h3>
-          <p>A headline set at the Capitol Theatre.</p>
+          <h3>Borahae Con</h3>
+          <p>Played the headline set at the Capitol Theatre in Tennessee.</p>
           <a class="plink" href="https://www.youtube.com/live/ojL9Mq7XmB8?t=1500">Watch the set</a>
         </li>
       </ol>
@@ -261,7 +270,7 @@
         <h3><span class="swatch" style="background:var(--code)"></span>Code</h3>
 
         <article class="project" id="slime">
-          <img class="thumb fit pixel" src="Slime.gif" alt="Animated slime from Spawn of Slime">
+          <img class="thumb pixel" src="Slime.gif" alt="Animated slime from Spawn of Slime">
           <div>
             <h4>Spawn of Slime</h4>
             <p class="when">2024</p>
@@ -271,7 +280,7 @@
         </article>
 
         <article class="project" id="splitit">
-          <img class="thumb fit" src="split.it.png" alt="split.it spreadsheet">
+          <img class="thumb" src="split.it.png" alt="split.it spreadsheet">
           <div>
             <h4>split.it</h4>
             <p class="when">2022</p>
@@ -281,7 +290,7 @@
         </article>
 
         <article class="project" id="spotify">
-          <img class="thumb fit" src="Spotify.png" alt="Spotify player recreation">
+          <img class="thumb" src="Spotify.png" alt="Spotify player recreation">
           <div>
             <h4>Spotify Player</h4>
             <p class="when">2020</p>
@@ -291,7 +300,7 @@
         </article>
 
         <article class="project" id="participoints">
-          <img class="thumb fit" src="Fremd.png" alt="ParticiPoints">
+          <img class="thumb blend" src="Fremd.png" alt="ParticiPoints">
           <div>
             <h4>ParticiPoints</h4>
             <p class="when">2015–2016 (retired)</p>
@@ -301,7 +310,7 @@
         </article>
 
         <article class="project" id="potateo">
-          <div class="thumb blank" aria-hidden="true">P</div>
+          <img class="thumb blend" src="Fremd.png" alt="Potate-O">
           <div>
             <h4>Potate-O</h4>
             <p class="when">2012–2013</p>
@@ -325,7 +334,7 @@
         </article>
 
         <article class="project" id="fiverr">
-          <img class="thumb fit" src="fiverr.png" alt="Fiverr">
+          <img class="thumb blend" src="fiverr.png" alt="Fiverr">
           <div>
             <h4>Freelance on Fiverr</h4>
             <p class="when">2022–<span class="now">now</span></p>
@@ -339,7 +348,7 @@
         <h3><span class="swatch" style="background:var(--ventures)"></span>Ventures</h3>
 
         <article class="project" id="collab">
-          <img class="thumb fit" src="CollabSpot.png" alt="Collab Spot">
+          <img class="thumb" src="CollabSpot.png" alt="Collab Spot">
           <div>
             <h4>Collab Spot</h4>
             <p class="when">2022–2024 (retired)</p>
@@ -349,7 +358,7 @@
         </article>
 
         <article class="project" id="brockway">
-          <img class="thumb fit" src="BrockwayStreet.jpg" alt="Brockway Street clothing">
+          <img class="thumb blend" src="BrockwayStreet.jpg" alt="Brockway Street clothing">
           <div>
             <h4>Brockway Street</h4>
             <p class="when">2017–2019</p>
