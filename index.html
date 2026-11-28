@@ -227,13 +227,24 @@
   .egg .kanji { position: relative; font: 400 clamp(3rem, 11vw, 8rem)/1 var(--serif); color: #fff; letter-spacing: .25em; padding-left: .25em; text-shadow: 0 0 30px rgba(170,190,255,.6); }
   .egg .cap { position: absolute; left: 50%; bottom: 2.5rem; transform: translateX(-50%); font: 400 1.6rem/1 var(--serif); color: var(--plum); letter-spacing: .3em; padding-left: .3em; }
   .mugen { cursor: default; }
+
+  /* Header avatar: headshot that flips to the Miro photo on hover */
+  header.top .name { display: inline-flex; align-items: center; gap: .7rem; }
+  .avatar { position: relative; width: 2.6rem; height: 2.6rem; flex: none; perspective: 400px; }
+  .avatar .face { position: absolute; inset: 0; border-radius: 50%; background-repeat: no-repeat; backface-visibility: hidden;
+                  box-shadow: 0 0 0 2px var(--celadon), 0 0 0 3.5px var(--plum); }
+  .avatar .pm   { background-image: url(NewHeadshot.jpg); background-size: 290%; background-position: 50% 9%; }
+  .avatar .miro { background-image: url(Miro.jpg); background-size: 175%; background-position: 40% 38%; transform: rotateY(180deg); }
+  @media (prefers-reduced-motion: no-preference) { .avatar .face { transition: transform .5s cubic-bezier(.3,.7,.3,1); } }
+  header.top .name:hover .pm, header.top .name:focus-visible .pm { transform: rotateY(-180deg); }
+  header.top .name:hover .miro, header.top .name:focus-visible .miro { transform: rotateY(0); }
 </style>
 </head>
 <body>
 
 <div class="wrap">
   <header class="top">
-    <a class="name" href="#">Eugene Kim</a>
+    <a class="name" href="#"><span class="avatar" aria-hidden="true"><span class="face pm"></span><span class="face miro"></span></span>Eugene Kim</a>
     <nav aria-label="Main">
       <a href="#highlights">Highlights</a>
       <a href="#work">Work</a>
