@@ -28,6 +28,7 @@
     --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
     --sans: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
     --label: 7.5rem;
+    --section-gap: clamp(3.5rem, 7vw, 5rem); /* one gap between every section */
   }
   *, *::before, *::after { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -45,7 +46,7 @@
   header.top nav a:hover { color: var(--ink); }
 
   /* ---------- Intro ---------- */
-  .intro { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2.5rem, 6vw, 4rem); }
+  .intro { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2rem, 4vw, 2.75rem); }
   .intro h1 { font: 400 clamp(2.6rem, 6.6vw, 5.4rem)/1.02 var(--serif); letter-spacing: -.01em; margin: 0; max-width: 15ch; }
   .intro p { color: var(--moss); max-width: 34rem; font-size: 1.1rem; margin: 1.75rem 0 0; }
 
@@ -94,7 +95,7 @@
   .tracks-note { font-size: .88rem; color: var(--moss); margin: .9rem 0 0; }
 
   /* ---------- Section scaffolding ---------- */
-  section.block { padding-top: clamp(4.5rem, 10vw, 7.5rem); }
+  section.block { padding-top: var(--section-gap); }
   .block > h2 { font: 400 2rem/1 var(--serif); margin: 0 0 1.75rem; border-bottom: 1px solid var(--ink); padding-bottom: .9rem; }
   .plink { color: var(--plum); text-underline-offset: 3px; }
   .plink:hover { text-decoration-thickness: 2px; }
@@ -106,7 +107,7 @@
   .highlights p { margin: 0 0 .75rem; color: var(--moss); font-size: .97rem; }
 
   /* ---------- Work ---------- */
-  .group + .group { margin-top: clamp(2.75rem, 6vw, 4rem); }
+  .group + .group { margin-top: clamp(2.25rem, 4vw, 3rem); }
   .group h3 { display: flex; align-items: center; gap: .6rem; font: 400 1.6rem/1 var(--serif); margin: 0 0 .5rem; }
   .swatch { width: .8rem; height: .8rem; border-radius: 2px; flex: none; }
   .project {
@@ -136,10 +137,10 @@
   .about img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 3px; background: var(--glaze); }
 
   /* ---------- Contact ---------- */
-  .contact { padding-block: clamp(5rem, 12vw, 9rem) 2.5rem; }
+  .contact { padding-block: var(--section-gap) 2rem; }
   .contact .big { font: 400 clamp(2.4rem, 6vw, 4.5rem)/1.05 var(--serif); margin: 0 0 2rem; max-width: 18ch; }
   .contact .big a { color: var(--plum); text-decoration-thickness: 1px; text-underline-offset: .12em; }
-  .contact ul { list-style: none; padding: 0; margin: 0 0 4rem; display: flex; gap: 1.75rem; flex-wrap: wrap; }
+  .contact ul { list-style: none; padding: 0; margin: 0 0 var(--section-gap); display: flex; gap: 1.75rem; flex-wrap: wrap; }
   .contact ul a { color: var(--moss); text-underline-offset: 3px; }
   .contact ul a:hover { color: var(--ink); }
   footer { color: var(--moss); font-size: .88rem; border-top: 1px solid var(--glaze); padding-top: 1.25rem; }
