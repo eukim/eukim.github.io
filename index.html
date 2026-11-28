@@ -45,7 +45,7 @@
   header.top nav a:hover { color: var(--ink); }
 
   /* ---------- Intro ---------- */
-  .intro { padding-block: clamp(3.5rem, 10vw, 7.5rem) clamp(2.5rem, 6vw, 4rem); }
+  .intro { padding-block: clamp(1.5rem, 4vw, 3rem) clamp(2.5rem, 6vw, 4rem); }
   .intro h1 { font: 400 clamp(2.6rem, 6.6vw, 5.4rem)/1.02 var(--serif); letter-spacing: -.01em; margin: 0; max-width: 15ch; }
   .intro p { color: var(--moss); max-width: 34rem; font-size: 1.1rem; margin: 1.75rem 0 0; }
 
@@ -122,8 +122,7 @@
   .thumb { width: 8.5rem; aspect-ratio: 4/3; object-fit: cover; border-radius: 3px; background: var(--glaze); }
   .thumb.fit { object-fit: contain; padding: .6rem; }
   .thumb.pixel { image-rendering: pixelated; padding: 0; }
-  .clip.narrow { white-space: normal; font-size: .72rem; line-height: 1.1; }
-  .clip.narrow em { display: none; }
+  .clip.narrow { overflow: visible; } /* label runs past a one-year bar into the empty space after it */
   .thumb.blank { display: grid; place-items: center; font: 400 2.6rem/1 var(--serif); color: var(--moss); }
   .project h4 { font: 400 1.6rem/1.1 var(--serif); margin: 0 0 .3rem; }
   .project .when { font-size: .88rem; color: var(--moss); margin: 0 0 .35rem; font-variant-numeric: tabular-nums; }
@@ -205,8 +204,8 @@
             <div class="lane-body">
               <a class="clip" href="#potateo" style="--s:0;--w:2"><span>Potate-O<em>2012–13</em></span></a>
               <a class="clip" href="#participoints" style="--s:3;--w:2"><span>ParticiPoints<em>2015–16</em></span></a>
-              <a class="clip" href="#spotify" style="--s:8;--w:1"><span>Spotify<em>2020</em></span></a>
-              <a class="clip" href="#splitit" style="--s:10;--w:1"><span>split.it<em>2022</em></span></a>
+              <a class="clip narrow" href="#spotify" style="--s:8;--w:1"><span>Spotify<em>2020</em></span></a>
+              <a class="clip narrow" href="#splitit" style="--s:10;--w:1"><span>split.it<em>2022</em></span></a>
               <a class="clip narrow" href="#slime" style="--s:12;--w:1" title="Spawn of Slime, 2024"><span>Spawn of Slime<em>2024</em></span></a>
             </div>
           </div>
@@ -220,7 +219,7 @@
           <div class="lane m">
             <div class="lane-name"><small>For hire</small></div>
             <div class="lane-body">
-              <a class="clip live" href="#fiverr" style="--s:10;--w:5"><span>Fiverr freelance<em>2022–now</em></span></a>
+              <a class="clip live" href="#fiverr" style="--s:10;--w:5"><span>Fiverr Freelance<em>2022–now</em></span></a>
             </div>
           </div>
 
