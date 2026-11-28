@@ -133,6 +133,7 @@
     @keyframes flash { from { background: var(--code); } }
   }
   .thumb { width: 6.5rem; aspect-ratio: 1; object-fit: contain; border-radius: 3px; }
+  .thumb.round { border-radius: 50%; }
   .thumb.pixel { image-rendering: pixelated; }
   .thumb.blend { mix-blend-mode: multiply; } /* lets white backgrounds in logos take on the page colour */
   .clip.narrow { white-space: normal; padding-inline: .35rem; font-size: .76rem; line-height: 1.1; }
@@ -347,7 +348,7 @@
     
        
         <article class="project" id="miro">
-          <img class="thumb" src="Miro.jpg" alt="Miro cover art">
+          <img class="thumb round" src="Miro.jpg" alt="Miro cover art">
           <div>
             <h4>Miro</h4>
             <p class="when">2019–<span class="now">now</span></p>
