@@ -51,7 +51,7 @@
 
   /* ---------- Timeline ---------- */
   .tracks-scroll { overflow-x: auto; padding-bottom: .5rem; }
-  .arrangement { position: relative; min-width: 760px; }
+  .arrangement { position: relative; min-width: 1000px; }
   .ruler, .lane { display: grid; grid-template-columns: var(--label) 1fr; }
   .ruler .ticks { position: relative; height: 1.9rem; border-bottom: 1px solid var(--ink); }
   .ruler .ticks span { position: absolute; bottom: .45rem; font-size: .82rem; color: var(--moss); font-variant-numeric: tabular-nums; transform: translateX(-50%); }
@@ -122,7 +122,9 @@
   .thumb { width: 6.5rem; aspect-ratio: 1; object-fit: contain; border-radius: 3px; }
   .thumb.pixel { image-rendering: pixelated; }
   .thumb.blend { mix-blend-mode: multiply; } /* lets white backgrounds in logos take on the page colour */
-  .clip.narrow { overflow: visible; } /* label runs past a one-year bar into the empty space after it */
+  .clip.narrow { white-space: normal; padding-inline: .35rem; font-size: .76rem; line-height: 1.1; }
+  .clip.narrow > span { justify-content: center; }
+  .clip.narrow em { display: none; } /* one-year bars: name only; the date is on the ruler and in Work */
   .thumb.blank { display: grid; place-items: center; font: 400 2.6rem/1 var(--serif); color: var(--moss); }
   .project h4 { font: 400 1.6rem/1.1 var(--serif); margin: 0 0 .3rem; }
   .project .when { font-size: .88rem; color: var(--moss); margin: 0 0 .35rem; font-variant-numeric: tabular-nums; }
