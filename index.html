@@ -115,6 +115,13 @@
 
   /* ---------- Highlights ---------- */
   .highlights { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 3vw, 2.5rem); list-style: none; margin: 0; padding: 0; }
+
+  /* YouTube: thumbnail first, the player loads on click */
+  .yt { display: block; position: relative; aspect-ratio: 16/9; border-radius: 4px; overflow: hidden; background: var(--glaze); margin-bottom: 1.1rem; }
+  .yt img, .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
+  .yt .play { position: absolute; left: 50%; top: 50%; width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; border-radius: 50%; background: var(--plum); box-shadow: 0 6px 18px -6px rgba(27,42,36,.5); }
+  .yt .play::after { content: ""; position: absolute; left: 1.3rem; top: 1rem; border: .7rem solid transparent; border-left: 1.1rem solid #fff; border-right: 0; }
+  .yt:hover .play, .yt:focus-visible .play { background: var(--ink); }
   .highlights .yr { font: 400 3rem/1 var(--serif); display: block; font-variant-numeric: lining-nums; }
   .highlights h3 { font: 500 1.08rem/1.35 var(--sans); margin: .75rem 0 .35rem; }
   .highlights p { margin: 0 0 .75rem; color: var(--moss); font-size: .97rem; }
@@ -256,22 +263,22 @@
       <h2>Highlights</h2>
       <ol class="highlights">
         <li>
+          <a class="yt" href="https://www.youtube.com/watch?v=loXaCTIz2gM" data-id="loXaCTIz2gM" data-start="0" aria-label="Play “she” on YouTube"><img src="https://i.ytimg.com/vi/loXaCTIz2gM/hqdefault.jpg" alt="" loading="lazy"><span class="play" aria-hidden="true"></span></a>
           <span class="yr">2019</span>
           <h3>OnRecord</h3>
           <p>Won a local music competition with “she,” a hip-hop track made in collaboration with Will Ouyang and Ross Patten.</p>
-          <a class="plink" href="https://www.youtube.com/watch?v=loXaCTIz2gM">Listen on YouTube</a>
         </li>
         <li>
+          <a class="yt" href="https://www.youtube.com/watch?v=kDMHMlhyp9c" data-id="kDMHMlhyp9c" data-start="0" aria-label="Play the Voice of America interview"><img src="https://i.ytimg.com/vi/kDMHMlhyp9c/hqdefault.jpg" alt="" loading="lazy"><span class="play" aria-hidden="true"></span></a>
           <span class="yr">2020</span>
           <h3>Voice of America</h3>
           <p>Interviewed on growing up Korean American and chasing what I love.</p>
-          <a class="plink" href="https://www.youtube.com/watch?v=kDMHMlhyp9c">Watch the interview</a>
         </li>
         <li>
+          <a class="yt" href="https://www.youtube.com/live/ojL9Mq7XmB8?t=1500" data-id="ojL9Mq7XmB8" data-start="1500" aria-label="Play the Borahae Con set"><img src="https://i.ytimg.com/vi/ojL9Mq7XmB8/hqdefault.jpg" alt="" loading="lazy"><span class="play" aria-hidden="true"></span></a>
           <span class="yr">2026</span>
           <h3>Borahae Con</h3>
           <p>Played the headline set at the Capitol Theatre in Tennessee.</p>
-          <a class="plink" href="https://www.youtube.com/live/ojL9Mq7XmB8?t=1500">Watch the set</a>
         </li>
       </ol>
     </section>
@@ -413,6 +420,20 @@
   // On narrow screens, open the timeline at the present day.
   const s = document.querySelector('.tracks-scroll');
   if (s) s.scrollLeft = s.scrollWidth;
+
+  // Swap a YouTube thumbnail for the real player when it's clicked.
+  document.querySelectorAll('.yt').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${a.dataset.id}?autoplay=1&start=${a.dataset.start}`;
+    f.title = a.getAttribute('aria-label');
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    const box = document.createElement('div');
+    box.className = 'yt';
+    box.appendChild(f);
+    a.replaceWith(box);
+  }));
 </script>
 </body>
 </html>
