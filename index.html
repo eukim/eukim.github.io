@@ -200,6 +200,15 @@
   .player .seek { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; }
   .player .t { font-size: .78rem; color: var(--moss); font-variant-numeric: tabular-nums; min-width: 2.2rem; }
   .player input[type=range] { flex: 1; accent-color: var(--plum); height: 4px; cursor: pointer; }
+  .player .vol { display: flex; align-items: center; gap: .35rem; margin-left: .4rem; }
+  .player .mute { width: 1.9rem; height: 1.9rem; border: 0; background: none; color: var(--ink); cursor: pointer; padding: .2rem; border-radius: 4px; }
+  .player .mute:hover { color: var(--plum); }
+  .player .mute svg { width: 100%; height: 100%; display: block; }
+  .player .mute .x { display: none; }
+  .player .mute[aria-pressed="true"] .waves { display: none; }
+  .player .mute[aria-pressed="true"] .x { display: inline; }
+  .player .vol input[type=range] { flex: none; width: 5rem; }
+  @media (pointer: coarse) { .player .vol input[type=range] { display: none; } } /* phones use their own volume buttons */
   .player .on { display: flex; gap: 1.1rem; margin-top: .75rem; font-size: .85rem; flex-wrap: wrap; }
   .player .on a { display: inline-flex; align-items: center; gap: .4rem; color: var(--ink); text-decoration: none; }
   .player .on a:hover { color: var(--plum); }
@@ -396,6 +405,16 @@
             <span class="t cur">0:00</span>
             <input type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
             <span class="t dur">0:00</span>
+            <div class="vol">
+              <button class="mute" type="button" aria-pressed="false" aria-label="Mute">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/>
+                  <g class="waves"><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></g>
+                  <g class="x"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g>
+                </svg>
+              </button>
+              <input class="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+            </div>
           </div>
           <div class="on">
             <a href="https://linktr.ee/_miro"><img src="Spotify.png" alt="">Spotify</a>
@@ -477,7 +496,7 @@
 
   // Featured track player
   document.querySelectorAll('.player').forEach(p => {
-    const audio = p.querySelector('audio'), btn = p.querySelector('.pp'), seek = p.querySelector('input'),
+    const audio = p.querySelector('audio'), btn = p.querySelector('.pp'), seek = p.querySelector('.seek input:not(.volume)'),
           cur = p.querySelector('.cur'), dur = p.querySelector('.dur');
     const fmt = t => isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00';
     const set = playing => { btn.setAttribute('aria-pressed', playing); btn.setAttribute('aria-label', playing ? 'Pause' : 'Play'); };
@@ -490,6 +509,18 @@
       if (audio.duration) seek.value = audio.currentTime / audio.duration * 100;
     });
     seek.addEventListener('input', () => { if (audio.duration) audio.currentTime = seek.value / 100 * audio.duration; });
+    const mute = p.querySelector('.mute'), vol = p.querySelector('.volume');
+    const showVol = () => {
+      const off = audio.muted || audio.volume === 0;
+      mute.setAttribute('aria-pressed', off); mute.setAttribute('aria-label', off ? 'Unmute' : 'Mute');
+      vol.value = audio.muted ? 0 : audio.volume;
+    };
+    mute.addEventListener('click', () => {
+      if (audio.muted || audio.volume === 0) { audio.muted = false; if (audio.volume === 0) audio.volume = 0.6; }
+      else audio.muted = true;
+    });
+    vol.addEventListener('input', () => { audio.volume = +vol.value; audio.muted = +vol.value === 0; });
+    audio.addEventListener('volumechange', showVol);
   });
 </script>
 </body>
