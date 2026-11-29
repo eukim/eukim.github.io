@@ -774,10 +774,6 @@
           p.el.style.transform = `translate(${p.dx}px, ${p.dy}px) rotate(${p.rot}deg) scale(${p.s})`; p.el.style.opacity = p.op;
         }
       };
-      const release = () => pieces.forEach(p => {                                  // the orbs meet: everything settles back
-        if (!p.moved) return; p.moved = false; p.dx = p.dy = p.rot = 0; p.s = p.op = 1;
-        p.el.style.transition = 'transform .6s cubic-bezier(.3,.8,.3,1), opacity .6s'; p.el.style.transform = ''; p.el.style.opacity = '';
-      });
 
       // The detonation throws everything near the blast; returns how to heal and finish
       const blast = () => {
@@ -800,9 +796,9 @@
           hit.push(el);
         }
         return {
-          heal() {                                                                  // regenerate: everything flies home
-            hit.forEach(el => { el.style.transition = `transform ${rnd(.8, 1.2)}s cubic-bezier(.5,0,.2,1), filter 1s, opacity .8s`;
-                                el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; });
+          heal() {                                                                  // rebuild: every piece flies home (hidden behind the void)
+            pieces.forEach(({ el }) => { el.style.transition = `transform ${rnd(.8, 1.2)}s cubic-bezier(.5,0,.2,1), filter 1s, opacity .8s`;
+                                         el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; });
           },
           finish() {                                                                // put the original markup and styles back exactly
             pieces.forEach(p => putBack(p.el));
@@ -849,12 +845,13 @@
         const puff = document.createElement('canvas'); puff.width = puff.height = 128;   // one soft puff, reused for all smoke
         { const p = puff.getContext('2d'), gr = p.createRadialGradient(64, 64, 0, 64, 64, 64);
           gr.addColorStop(0, 'rgba(118,112,122,1)'); gr.addColorStop(1, 'rgba(118,112,122,0)'); p.fillStyle = gr; p.fillRect(0, 0, 128, 128); }
-        const smoke = []; let clock = 0, last = performance.now(), healed = false; const t0 = last;
-        const HEAL = 5000, HEAL_LEN = 1400;   // longer than the slowest fly-home (1.2 s)
+        const smoke = []; let clock = 0, last = performance.now(), rebuilt = false, finished = false; const t0 = last;
+        const REBUILD = 1200, HEAL = 5000, HEAL_LEN = 1400;   // rebuild once the screen is black; close the hole at 5 s
         (function tick(now) {
           const v = now - t0, dt = Math.min(50, now - last); last = now;
           const q = v < HEAL ? 0 : Math.min(1, (v - HEAL) / HEAL_LEN), k = 1 - q * q * (3 - 2 * q);   // k: 1 → 0 as it heals
-          if (v >= HEAL && !healed) { healed = true; page.heal(); }
+          if (v >= REBUILD && !rebuilt) { rebuilt = true; page.heal(); }                 // the page rebuilds behind the void
+          if (v >= REBUILD + 1400 && !finished) { finished = true; page.finish(); tidy(); }
           if (q > 0) { f.clearRect(0, 0, cw, CH); if (k > 0) drawHole(f, mx, my, HOLE * k, 1); }   // the hole stays solid all the way closed
           sm.clearRect(0, 0, cw, H);
           if (v < 3600) for (clock += dt; clock > 80; clock -= 80) smoke.push({       // smoke drifting up out of the void
@@ -868,7 +865,7 @@
           sm.globalAlpha = 1;
           if (q < 1 || smoke.length) requestAnimationFrame(tick);
           else {                                                                    // restore, keep tidying for a few frames, then remove the hole
-            page.finish(); let n = 0;
+            let n = 0;
             (function settle() { tidy(); if (++n < 8) requestAnimationFrame(settle); else { wrap.remove(); tidy(); setTimeout(tidy, 200); } })();
           }
         })(last);
@@ -878,7 +875,7 @@
       const T = { travel: 2600, flash: 220, hold: 900, boom: 900 };
       const tBoom = T.travel + T.flash + T.hold, total = tBoom + T.boom;
       const turnSpeed = Math.min(360, Math.round(R * 2 * dpr)) * 2 / 1800;
-      let planted = false, released = false;
+      let planted = false;
       await new Promise(done => {
         const t0 = performance.now();
         (function frame(now) {
@@ -894,7 +891,6 @@
             drawPlanet(red(-t * turnSpeed), redX, cy, 1, RED);                      // surface rolls right, toward blue
             drawPlanet(blue(t * turnSpeed), blueX, cy, -1, BLUE);                   // surface rolls left, toward red
           } else if (t < tBoom) {
-            if (!released) { released = true; release(); }
             const u = t - T.travel;
             let rp = R * 1.2 * (1 + .03 * Math.sin(t / 110));
             if (u < T.flash) rp *= .5 + .5 * (u / T.flash);
