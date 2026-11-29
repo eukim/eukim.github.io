@@ -722,78 +722,110 @@
         g.shadowBlur = 0; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       };
 
-      // A giant crater, baked once: scorched halo, blasted streaks, a rubble rim, a deep pit, long cracks
-      const CR = Math.min(420, Math.max(120, Math.min(W, H) * .36)), CH = Math.ceil(CR * 3.2);
+      // ---- Destroying the page ----
+      const CR = Math.min(420, Math.max(120, Math.min(W, H) * .36)), CH = Math.ceil(CR * 3.4);
+      const PAGE = getComputedStyle(document.body).backgroundColor || '#E6EBE2';
+      const HOLE = CR * .78, ZONE = CR * 2;
+      const original = new Map();                                                 // exact style attributes, to put back afterwards
+      const remember = el => { if (!original.has(el)) original.set(el, el.getAttribute('style')); };
+      const putBack = el => { const o = original.get(el); o == null ? el.removeAttribute('style') : el.setAttribute('style', o); };
+      const tidy = () => original.forEach((o, el) => { if (o == null && el.getAttribute('style') === '') el.removeAttribute('style'); });
+      const shakers = () => document.querySelectorAll('body > :not(.egg):not(.crater):not(script)');
+      const shake = amt => shakers().forEach(el => { remember(el); if (amt) el.style.transform = `translate(${rnd(-amt, amt)}px, ${rnd(-amt, amt)}px)`; else putBack(el); });
+
+      // Break the real page content around the blast into pieces and throw them
+      const wreck = () => {
+        const near = el => { const r = el.getBoundingClientRect(); if (!r.width && !r.height) return false;
+          const nx = Math.max(r.left, Math.min(cx, r.right)), ny = Math.max(r.top, Math.min(cy, r.bottom)); return Math.hypot(nx - cx, ny - cy) < ZONE; };
+        const skip = el => el.closest('.egg, .crater, .avatar, script, style');
+        const split = [];                                                         // text becomes words that can fly
+        document.querySelectorAll('h1, h2, h3, h4, p, li, a, span, footer, button, small, em, strong').forEach(el => {
+          if (skip(el) || el.childElementCount || !el.textContent.trim() || !near(el)) return;
+          split.push([el, el.innerHTML]);
+          el.innerHTML = el.textContent.split(/(\s+)/).map(w => !w || /^\s+$/.test(w) ? w : `<span class="shard">${w.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`).join('');
+        });
+        const solid = [...document.querySelectorAll('img, .yt, .player, .clip, .swatch, .thumb, .ticks, input, .playhead')].filter(el => !skip(el) && near(el));
+        const set = new Set([...document.querySelectorAll('.shard'), ...solid]);
+        const pieces = [...set].filter(el => { for (let p = el.parentElement; p; p = p.parentElement) if (set.has(p)) return false; return true; });
+        const hit = [];
+        for (const el of pieces) {
+          const r = el.getBoundingClientRect(), ex = r.left + r.width / 2, ey = r.top + r.height / 2;
+          const dx = ex - cx, dy = ey - cy, d = Math.hypot(dx, dy) || 1;
+          if (d > ZONE) continue;
+          remember(el); if (el.classList.contains('shard')) el.style.display = 'inline-block';
+          let tf, filt, op;
+          if (d < HOLE) {                                                           // vaporised
+            tf = `translate(${dx * rnd(.8, 1.6)}px, ${dy * rnd(.8, 1.6)}px) rotate(${rnd(-120, 120)}deg) scale(.2)`; filt = 'brightness(.3)'; op = '0';
+          } else {                                                                  // blown back and scorched
+            const f = 1 - (d - HOLE) / (ZONE - HOLE), push = f * CR * rnd(.3, .7);
+            tf = `translate(${dx / d * push}px, ${dy / d * push + rnd(-6, 6) * f}px) rotate(${rnd(-35, 35) * f}deg)`;
+            filt = `brightness(${1 - .5 * f}) sepia(${.7 * f}) contrast(${1 + .2 * f})`; op = String(1 - .25 * f);
+          }
+          el.style.transition = `transform ${rnd(.35, .6)}s cubic-bezier(.12,.9,.25,1), filter .35s, opacity .4s`;
+          requestAnimationFrame(() => { el.style.transform = tf; el.style.filter = filt; el.style.opacity = op; });
+          hit.push(el);
+        }
+        return () => {                                                              // regenerate: everything flies home
+          hit.forEach(el => { el.style.transition = `transform ${rnd(.8, 1.2)}s cubic-bezier(.5,0,.2,1), filter 1s, opacity .8s`;
+                              el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; });
+          setTimeout(() => {
+            hit.forEach(putBack);
+            split.forEach(([el, html]) => { el.innerHTML = html; });
+          }, 1300);
+        };
+      };
+
+      // The hole torn through the page: ragged paper edge, burnt lip, a dark void beneath
       const crater = document.createElement('canvas'); crater.width = crater.height = Math.ceil(CH * dpr);
       (() => {
         const x = crater.getContext('2d'); x.scale(dpr, dpr); const m = CH / 2;
-        const halo = x.createRadialGradient(m, m, CR * .7, m, m, CR * 1.55);
-        halo.addColorStop(0, 'rgba(38,26,32,.75)'); halo.addColorStop(.45, 'rgba(48,34,40,.35)'); halo.addColorStop(1, 'rgba(55,40,46,0)');
-        x.fillStyle = halo; x.beginPath(); x.arc(m, m, CR * 1.55, 0, 7); x.fill();
-        x.filter = `blur(${CR * .015}px)`;                                    // streaks of blasted material
-        for (let i = 0; i < 70; i++) {
-          const a = rnd(0, 6.283), r1 = CR * rnd(.9, 1), r2 = CR * rnd(1.15, 1.55), w = rnd(.015, .05);
-          x.fillStyle = `rgba(${rnd(20, 40)},${rnd(12, 24)},${rnd(18, 30)},${rnd(.18, .4)})`;
-          x.beginPath(); x.moveTo(m + Math.cos(a - w) * r1, m + Math.sin(a - w) * r1);
-          x.lineTo(m + Math.cos(a) * r2, m + Math.sin(a) * r2); x.lineTo(m + Math.cos(a + w) * r1, m + Math.sin(a + w) * r1); x.fill();
-        }
-        x.filter = `blur(${CR * .012}px)`;                                    // rubble rim, lit from the top-left
-        for (let i = 0; i < 260; i++) {
-          const a = rnd(0, 6.283), d = CR * rnd(.84, 1.0), r = CR * rnd(.02, .06), lit = Math.cos(a + 2.356);
-          const c = lit > 0 ? 120 + lit * 60 : 60 + lit * 30;
-          x.fillStyle = `rgba(${c},${c - 10},${c - 4},${rnd(.35, .7)})`;
-          x.beginPath(); x.ellipse(m + Math.cos(a) * d, m + Math.sin(a) * d, r * rnd(1, 1.8), r, a, 0, 7); x.fill();
-        }
-        x.filter = 'none';
-        const ph = [rnd(0, 6.283), rnd(0, 6.283), rnd(0, 6.283)], N = 140;
-        const edge = a => CR * (.8 + .025 * Math.sin(3 * a + ph[0]) + .018 * Math.sin(5 * a + ph[1]) + .01 * Math.sin(11 * a + ph[2]));
-        const ring = (k, jitter) => { const p = new Path2D();                  // a closed outline at k × the pit edge
-          for (let i = 0; i <= N; i++) { const a = i / N * 6.283, r = edge(a) * k + (jitter ? rnd(-jitter, jitter) : 0);
-            i ? p.lineTo(m + Math.cos(a) * r, m + Math.sin(a) * r) : p.moveTo(m + Math.cos(a) * r, m + Math.sin(a) * r); }
-          return p; };
-        const lipLight = x.createLinearGradient(m - CR, m - CR, m + CR, m + CR);  // raised rim, lit from the top-left
-        lipLight.addColorStop(0, 'rgba(175,165,170,.7)'); lipLight.addColorStop(.5, 'rgba(110,98,105,.6)'); lipLight.addColorStop(1, 'rgba(55,45,52,.7)');
-        x.filter = `blur(${CR * .01}px)`; x.fillStyle = lipLight; x.fill(ring(1.16, CR * .012)); x.filter = 'none';
-        const pit = ring(1, 0);
-        x.save(); x.clip(pit);
-        const floor = x.createRadialGradient(m + CR * .12, m + CR * .14, CR * .05, m, m, CR * .85);
-        floor.addColorStop(0, 'rgb(34,24,32)'); floor.addColorStop(.55, 'rgb(14,9,13)'); floor.addColorStop(1, 'rgb(5,3,6)');
-        x.fillStyle = floor; x.fillRect(0, 0, CH, CH);
-        const wall = x.createLinearGradient(m - CR, m - CR, m + CR, m + CR);   // shadowed upper wall, lit lower wall
-        wall.addColorStop(0, 'rgba(0,0,0,.65)'); wall.addColorStop(.5, 'rgba(0,0,0,0)'); wall.addColorStop(1, 'rgba(150,125,140,.22)');
-        x.fillStyle = wall; x.fillRect(0, 0, CH, CH);
-        const residue = x.createRadialGradient(m, m, 0, m, m, CR * .5);        // faint purple scorch at the bottom
-        residue.addColorStop(0, 'rgba(140,60,220,.22)'); residue.addColorStop(1, 'rgba(140,60,220,0)');
-        x.fillStyle = residue; x.fillRect(0, 0, CH, CH);
-        for (let i = 0; i < 900; i++) {
-          const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * CR * .85;
-          x.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${rnd(.2, .5)})` : `rgba(120,100,115,${rnd(.1, .3)})`;
-          x.fillRect(m + Math.cos(a) * d, m + Math.sin(a) * d, rnd(1, 3), rnd(1, 3));
-        }
+        const ph = [rnd(0, 6.283), rnd(0, 6.283), rnd(0, 6.283)], N = 260;
+        const edge = a => HOLE * (1 + .05 * Math.sin(3 * a + ph[0]) + .035 * Math.sin(5 * a + ph[1]) + .02 * Math.sin(13 * a + ph[2]));
+        const path = (fn) => { const p = new Path2D(); for (let i = 0; i <= N; i++) { const a = i / N * 6.283, r = fn(a, i);
+          i ? p.lineTo(m + Math.cos(a) * r, m + Math.sin(a) * r) : p.moveTo(m + Math.cos(a) * r, m + Math.sin(a) * r); } return p; };
+        const scorch = x.createRadialGradient(m, m, HOLE, m, m, CR * 1.6);           // burnt ring on the page around the tear
+        scorch.addColorStop(0, 'rgba(70,45,28,.55)'); scorch.addColorStop(.35, 'rgba(90,62,40,.22)'); scorch.addColorStop(1, 'rgba(110,80,55,0)');
+        x.fillStyle = scorch; x.beginPath(); x.arc(m, m, CR * 1.6, 0, 7); x.fill();
+        const tear = path((a, i) => edge(a) * (1.1 + (i % 7 === 0 ? rnd(.05, .16) : rnd(0, .05))));   // torn paper edge
+        x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = CR * .05; x.shadowOffsetY = CR * .012;
+        x.fillStyle = PAGE; x.fill(tear); x.restore();
+        x.save(); x.clip(tear);                                                      // the curled, burnt lip of the tear
+        const lip = x.createRadialGradient(m, m, HOLE * .95, m, m, HOLE * 1.28);
+        lip.addColorStop(0, 'rgba(30,16,10,.95)'); lip.addColorStop(.3, 'rgba(85,52,30,.75)'); lip.addColorStop(1, 'rgba(120,85,55,0)');
+        x.fillStyle = lip; x.fillRect(0, 0, CH, CH);
+        const curl = x.createLinearGradient(m - CR, m - CR, m + CR, m + CR);
+        curl.addColorStop(0, 'rgba(255,255,255,.18)'); curl.addColorStop(1, 'rgba(0,0,0,.18)');
+        x.fillStyle = curl; x.fillRect(0, 0, CH, CH);
         x.restore();
-        x.lineCap = 'round';                                                    // long cracks out of the rim
-        const crack = (px, py, dir, len, w) => {
-          let ang = dir, gone = 0;
-          while (gone < len) {
-            ang += rnd(-.22, .22) + (dir - ang) * .25;                            // wander a little, keep heading out
-            const step = rnd(7, 13), nx = px + Math.cos(ang) * step, ny = py + Math.sin(ang) * step;
-            x.strokeStyle = 'rgba(10,5,8,.9)'; x.lineWidth = Math.max(.7, w * (1 - gone / len));
-            x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke();
-            if (w * (1 - gone / len) > 1.6 && Math.random() < .07) crack(nx, ny, ang + rnd(-.7, .7), len * rnd(.2, .35), w * .55);
-            px = nx; py = ny; gone += step;
-          }
-        };
-        for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + rnd(-.2, .2), r0 = edge(a) * 1.1;
-          crack(m + Math.cos(a) * r0, m + Math.sin(a) * r0, a, CR * rnd(.25, .5), rnd(4, 6.5)); }
-        for (let i = 0; i < 520; i++) {                                         // flung chunks
-          const a = rnd(0, 6.283), d = CR * rnd(.95, 1.6), sz = rnd(1, 5) * (1.7 - d / CR);
-          x.fillStyle = `rgba(${rnd(15, 45)},${rnd(10, 30)},${rnd(14, 36)},${rnd(.4, .85)})`;
-          x.fillRect(m + Math.cos(a) * d, m + Math.sin(a) * d, sz, sz * rnd(.6, 1.2));
+        const hole = path(edge);
+        x.save(); x.clip(hole);                                                      // the void
+        const deep = x.createRadialGradient(m + HOLE * .15, m + HOLE * .18, 0, m, m, HOLE * 1.05);
+        deep.addColorStop(0, 'rgb(30,14,40)'); deep.addColorStop(.5, 'rgb(12,6,16)'); deep.addColorStop(1, 'rgb(3,1,5)');
+        x.fillStyle = deep; x.fillRect(0, 0, CH, CH);
+        x.lineWidth = HOLE * .22; x.strokeStyle = 'rgba(0,0,0,.55)'; x.filter = `blur(${HOLE * .06}px)`;   // shadow under the torn edge
+        x.stroke(hole); x.filter = 'none';
+        for (let i = 0; i < 260; i++) { const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * HOLE;    // faint purple residue far below
+          x.fillStyle = `rgba(190,120,255,${rnd(.05, .25)})`; x.fillRect(m + Math.cos(a) * d, m + Math.sin(a) * d, rnd(.6, 1.8), rnd(.6, 1.8)); }
+        x.restore();
+        x.lineCap = 'round';                                                         // fractures running through the page
+        const crack = (px, py, dir, len, w) => { let ang = dir, gone = 0;
+          while (gone < len) { ang += rnd(-.22, .22) + (dir - ang) * .25; const st = rnd(7, 13), nx = px + Math.cos(ang) * st, ny = py + Math.sin(ang) * st;
+            x.strokeStyle = 'rgba(40,28,22,.75)'; x.lineWidth = Math.max(.6, w * (1 - gone / len)); x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke();
+            if (w * (1 - gone / len) > 1.3 && Math.random() < .07) crack(nx, ny, ang + rnd(-.7, .7), len * rnd(.2, .35), w * .55);
+            px = nx; py = ny; gone += st; } };
+        for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + rnd(-.2, .2), r0 = edge(a) * 1.2;
+          crack(m + Math.cos(a) * r0, m + Math.sin(a) * r0, a, CR * rnd(.3, .6), rnd(2.5, 4)); }
+        for (let i = 0; i < 60; i++) {                                               // scraps of page lying around
+          const a = rnd(0, 6.283), d = CR * rnd(1.05, 1.6), s = rnd(3, 9), rot = rnd(0, 6.283);
+          x.save(); x.translate(m + Math.cos(a) * d, m + Math.sin(a) * d); x.rotate(rot);
+          x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 3; x.fillStyle = PAGE;
+          x.beginPath(); x.moveTo(-s, -s * .4); x.lineTo(s * .7, -s * .7); x.lineTo(s, s * .5); x.lineTo(-s * .3, s * .8); x.closePath(); x.fill();
+          x.shadowBlur = 0; x.strokeStyle = 'rgba(70,45,28,.6)'; x.lineWidth = .8; x.stroke(); x.restore();
         }
       })();
 
-      // The crater is set into the page itself at the reader's spot, so it scrolls with the content
-      const plant = () => {
+      // Set the hole into the page at the reader's spot (it scrolls with the content), then heal it
+      const plant = restore => {
         const docH = document.documentElement.scrollHeight, top0 = scrollY + cy - CH / 2, top = Math.max(0, top0);
         const wrap = document.createElement('div'); wrap.className = 'crater';
         Object.assign(wrap.style, { position: 'absolute', left: '0', width: '100%', top: top + 'px', height: Math.max(0, Math.min(CH - (top - top0), docH - top)) + 'px',
@@ -805,39 +837,48 @@
         wrap.appendChild(fc);
         const f = fc.getContext('2d'); f.scale(dpr, dpr);
         const mx = cx - wrap.getBoundingClientRect().left, my = CH / 2;
-        const embers = Array.from({ length: 140 }, () => { const a = rnd(0, 6.283), d = CR * Math.sqrt(Math.random()) * .95;
-                                                           return { x: mx + Math.cos(a) * d, y: my + Math.sin(a) * d, s: rnd(1, 3.2), p: rnd(0, 6.283) }; });
-        const smoke = []; let clock = 0, last = performance.now(); const t0 = last;
+        const embers = Array.from({ length: 90 }, () => { const a = rnd(0, 6.283), d = HOLE * rnd(.98, 1.12);
+                                                          return { x: mx + Math.cos(a) * d, y: my + Math.sin(a) * d, s: rnd(1, 2.6), p: rnd(0, 6.283) }; });
+        const smoke = []; let clock = 0, last = performance.now(), healed = false; const t0 = last;
+        const HEAL = 5000, HEAL_LEN = 1300;
         (function tick(now) {
           const v = now - t0, dt = Math.min(50, now - last); last = now;
-          const life = v < 5000 ? 1 : Math.max(0, 1 - (v - 5000) / 800);   // visible for 5 s, then fades away
-          f.clearRect(0, 0, cw, CH); f.globalAlpha = life;
-          f.drawImage(crater, mx - CH / 2, my - CH / 2, CH, CH);
-          const heat = Math.max(0, 1 - v / 3500);                               // embers cool down
-          if (heat > 0) {
-            f.shadowColor = '#C77DFF'; f.shadowBlur = 10;
-            for (const e of embers) { f.fillStyle = `rgba(220,150,255,${heat * life * (.5 + .5 * Math.sin(v / 90 + e.p))})`; f.beginPath(); f.arc(e.x, e.y, e.s, 0, 7); f.fill(); }
+          const q = v < HEAL ? 0 : Math.min(1, (v - HEAL) / HEAL_LEN), k = 1 - q * q * (3 - 2 * q);   // k: 1 → 0 as it heals
+          if (v >= HEAL && !healed) { healed = true; restore(); }
+          f.clearRect(0, 0, cw, CH);
+          if (k > 0) {
+            const S = CH * k; f.globalAlpha = Math.min(1, k * 1.4);
+            f.drawImage(crater, mx - S / 2, my - S / 2, S, S);
+            f.globalAlpha = 1;
+          }
+          const heat = Math.max(0, 1 - v / 3500);                                    // the burning edge cools
+          if (heat > 0 && k > 0) {
+            f.shadowColor = '#FF9A4D'; f.shadowBlur = 8;
+            for (const e of embers) { f.fillStyle = `rgba(255,${150 + 60 * Math.sin(e.p)},90,${heat * (.5 + .5 * Math.sin(v / 80 + e.p))})`;
+              f.beginPath(); f.arc(mx + (e.x - mx) * k, my + (e.y - my) * k, e.s, 0, 7); f.fill(); }
             f.shadowBlur = 0;
           }
-          if (v < 3600) for (clock += dt; clock > 45; clock -= 45) smoke.push({  // smoke rising out of the pit
-            x: mx + rnd(-CR * .55, CR * .55), y: my + rnd(-CR * .4, CR * .4), r: rnd(CR * .12, CR * .25),
+          if (q > 0 && q < 1) {                                                      // a glowing seam closes the hole
+            f.strokeStyle = `rgba(200,130,255,${.9 * Math.sin(q * Math.PI)})`; f.lineWidth = 3; f.shadowColor = '#C77DFF'; f.shadowBlur = 18;
+            f.beginPath(); f.arc(mx, my, HOLE * k * 1.05 + 2, 0, 7); f.stroke(); f.shadowBlur = 0;
+            for (let i = 0; i < 6; i++) { const a = rnd(0, 6.283), d = HOLE * k * rnd(.9, 1.3);
+              f.fillStyle = `rgba(235,200,255,${rnd(.4, .9)})`; f.fillRect(mx + Math.cos(a) * d, my + Math.sin(a) * d, 2, 2); }
+          }
+          if (v < 3600) for (clock += dt; clock > 45; clock -= 45) smoke.push({     // smoke rising out of the hole
+            x: mx + rnd(-HOLE * .6, HOLE * .6), y: my + rnd(-HOLE * .5, HOLE * .5), r: rnd(CR * .12, CR * .25),
             vx: rnd(-.015, .015), vy: rnd(-.1, -.05), age: 0, life: rnd(1800, 2800) });
           for (let i = smoke.length - 1; i >= 0; i--) {
             const p = smoke[i]; p.age += dt; if (p.age > p.life) { smoke.splice(i, 1); continue; }
             p.x += p.vx * dt + Math.sin((p.age + i * 40) / 400) * .3; p.y += p.vy * dt; p.r += .03 * dt;
-            const a = .2 * Math.sin(p.age / p.life * Math.PI) * life;
+            const a = .2 * Math.sin(p.age / p.life * Math.PI);
             const puff = f.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
             puff.addColorStop(0, `rgba(118,112,122,${a})`); puff.addColorStop(1, 'rgba(118,112,122,0)');
             f.fillStyle = puff; f.beginPath(); f.arc(p.x, p.y, p.r, 0, 7); f.fill();
           }
-          f.globalAlpha = 1;
-          if (life > 0) requestAnimationFrame(tick); else wrap.remove();
+          if (q < 1 || smoke.length) requestAnimationFrame(tick); else { wrap.remove(); tidy(); setTimeout(tidy, 100); }
         })(last);
       };
-
-      const shake = amt => document.querySelectorAll('body > :not(.egg)').forEach(el => el.style.transform = amt ? `translate(${rnd(-amt, amt)}px, ${rnd(-amt, amt)}px)` : '');
-      const debris = Array.from({ length: 160 }, () => { const a = rnd(0, 6.283), sp = rnd(.4, 1.6); return { a, sp, s: rnd(2, 6), d: 0 }; });
-
+      const debris = Array.from({ length: 120 }, () => ({ a: rnd(0, 6.283), sp: rnd(.4, 1.5), s: rnd(4, 12), rot: rnd(0, 6.283), spin: rnd(-.02, .02) }));
       const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
       const T = { travel: 1150, flash: 220, hold: 900, boom: 900 };
       const tBoom = T.travel + T.flash + T.hold, total = tBoom + T.boom;
@@ -862,7 +903,7 @@
             if (u < T.flash * 1.5) { g.fillStyle = `rgba(255,240,255,${.85 * (1 - u / (T.flash * 1.5))})`; g.fillRect(0, 0, W, H); }
           } else {                                                                  // detonation
             const q = (t - tBoom) / T.boom;
-            if (!planted) { planted = true; plant(); }
+            if (!planted) { planted = true; plant(wreck()); }
             shake(q < .55 ? 14 * (1 - q / .55) : 0);
             const fire = g.createRadialGradient(cx, cy, 0, cx, cy, R * (1.2 + 6 * Math.pow(q, .5)));
             fire.addColorStop(0, `rgba(255,255,255,${1 - q})`); fire.addColorStop(.35, `rgba(225,165,255,${.85 * (1 - q)})`);
@@ -873,10 +914,12 @@
               if (k > 0 && k < 1) { g.strokeStyle = `rgba(${col},${1 - k})`; g.lineWidth = 10 * (1 - k) + 1;
                 g.beginPath(); g.arc(cx, cy, R + k * Math.hypot(W, H) * .7, 0, 7); g.stroke(); }
             }
-            for (const d of debris) {                                               // rubble flung outward
-              d.d = d.sp * (t - tBoom) * .9;
-              g.fillStyle = `rgba(30,18,28,${Math.max(0, 1 - q * 1.1)})`;
-              g.fillRect(cx + Math.cos(d.a) * d.d, cy + Math.sin(d.a) * d.d, d.s, d.s);
+            for (const d of debris) {                                               // torn scraps of page flung outward
+              const dist = d.sp * (t - tBoom) * .9, px = cx + Math.cos(d.a) * dist, py = cy + Math.sin(d.a) * dist;
+              g.save(); g.translate(px, py); g.rotate(d.rot + d.spin * (t - tBoom)); g.globalAlpha = Math.max(0, 1 - q * 1.1);
+              g.fillStyle = PAGE; g.strokeStyle = 'rgba(70,45,28,.7)'; g.lineWidth = 1;
+              g.beginPath(); g.moveTo(-d.s, -d.s * .4); g.lineTo(d.s * .7, -d.s * .7); g.lineTo(d.s, d.s * .5); g.lineTo(-d.s * .3, d.s * .8); g.closePath(); g.fill(); g.stroke();
+              g.restore();
             }
             const white = q < .12 ? q / .12 : Math.max(0, 1 - (q - .12) / .4);   // blinding flash
             g.fillStyle = `rgba(255,248,255,${.95 * white})`; g.fillRect(0, 0, W, H);
