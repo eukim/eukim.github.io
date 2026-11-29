@@ -1037,7 +1037,7 @@
       };
       const burst = Array.from({ length: 700 }, () => ({ a: rnd(0, 6.283), sp: Math.pow(Math.random(), .6), s: rnd(1, 2.6), p: rnd(0, 6.283), c: rnd(0, 55) }));
       const pops = Array.from({ length: 70 }, (_, i) => ({ a: rnd(0, 6.283), sp: rnd(.2, 1), r: rnd(3, 16) * (Math.random() < .15 ? 1.5 : 1), ph: rnd(0, 6.283),
-        spin: rnd(-1, 1), pop: Math.random() < .55 ? rnd(.35, .9) : 2, kind: 0 }));
+        kind: 0 }));
       pops.forEach(b => { b.kind = b.r > 19 ? 2 : b.r < 6 ? 1 : 0; });
       const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
       const T = { travel: 2600, merge: 700, bubbles: 1400, form: 500, hold: 1300, boom: 900 };   // collide → bubbles → purple → detonate
@@ -1086,18 +1086,10 @@
             }
             g.restore();
             for (const b of pops) {                                                 // iridescent bubbles drifting out, wobbling, some popping into sparks
-              const d = b.sp * Math.max(W, H) * .55 * (1 - Math.exp(-2.2 * u)), sway = Math.sin(t / 260 + b.ph) * b.r * .8;
+              const d = b.sp * Math.max(W, H) * .55 * (1 - Math.exp(-2.2 * u)), sway = Math.sin(t / 480 + b.ph) * b.r * .35;   // drifting like water: slow and smooth, no popping
               const x = cx + Math.cos(b.a) * d - Math.sin(b.a) * sway, y = cy + Math.sin(b.a) * d + Math.cos(b.a) * sway - u * 30 * (b.r / 30);
               const r = b.r * Math.min(1, u * 5) * (.75 + .25 * b.sp), fadeOut = Math.min(1, (1 - u) * 2.5);
-              if (u > b.pop) {                                                      // pop: a ring of sparks and a fading flash of film
-                const pp = (u - b.pop) / .14; if (pp >= 1) continue;
-                g.save(); g.globalCompositeOperation = 'lighter';
-                g.strokeStyle = `rgba(230,190,255,${.6 * (1 - pp)})`; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r * (1 + pp * .5), 0, 7); g.stroke();
-                for (let s2 = 0; s2 < 10; s2++) { const a2 = s2 / 10 * 6.283 + b.ph, rr = r * (1 + pp * 1.4);
-                  g.fillStyle = `rgba(255,${200 + s2 * 5},255,${1 - pp})`; g.fillRect(x + Math.cos(a2) * rr - 1, y + Math.sin(a2) * rr - 1, 2, 2); }
-                g.restore(); continue;
-              }
-              const wob = .07 * Math.sin(t / 120 + b.ph);
+              const wob = .025 * Math.sin(t / 240 + b.ph);
               g.save(); g.globalAlpha = fadeOut * (b.kind === 1 ? .7 : 1); g.translate(x, y);
               g.scale(1 + wob, 1 - wob); g.drawImage(bubbleKinds[b.kind], -r * 1.389, -r * 1.389, r * 2.778, r * 2.778); g.restore();
             }
@@ -1117,20 +1109,20 @@
               g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
               const spin = t / (700 - 380 * k), tight = 2.1 + 1.6 * k;
               const armPath = (x, sc, arm) => { x.beginPath();                      // a logarithmic spiral arm
-                for (let st = 0; st <= 40; st++) { const fr = st / 40, rr = rIn * Math.pow(rOut / rIn, fr), ang = spin + arm * Math.PI + Math.log(rr / rIn) * tight * .9;
+                for (let st = 0; st <= 40; st++) { const fr = st / 40, rr = rIn * Math.pow(rOut / rIn, fr), ang = spin + Math.log(rr / rIn) * tight * .9;
                   const px = (cx + Math.cos(ang) * rr) * sc, py = (cy + Math.sin(ang) * rr) * sc; st ? x.lineTo(px, py) : x.moveTo(px, py); } };
               const q4 = .25, ax = armCtx(W * q4, H * q4);                         // soft glow drawn small, then scaled up: smooth falloff, no banding
               ax.clearRect(0, 0, W * q4, H * q4); ax.globalCompositeOperation = 'lighter'; ax.lineCap = 'round';
               const fg = ax.createRadialGradient(cx * q4, cy * q4, rIn * q4, cx * q4, cy * q4, rOut * q4);
               fg.addColorStop(0, 'rgba(240,180,255,1)'); fg.addColorStop(.3, 'rgba(190,110,255,.6)'); fg.addColorStop(1, 'rgba(120,60,255,0)');
               ax.strokeStyle = fg;
-              for (let arm = 0; arm < 2; arm++) { armPath(ax, q4, arm); for (const [w, a] of [[26, .05], [16, .07], [9, .1], [4, .14]]) { ax.globalAlpha = a; ax.lineWidth = w; ax.stroke(); } }
+              for (let arm = 0; arm < 1; arm++) { armPath(ax, q4, arm); for (const [w, a] of [[26, .05], [16, .07], [9, .1], [4, .14]]) { ax.globalAlpha = a; ax.lineWidth = w; ax.stroke(); } }
               ax.globalAlpha = 1;
               g.globalAlpha = k; g.imageSmoothingQuality = 'high'; g.drawImage(armCanvas, 0, 0, W * q4, H * q4, 0, 0, W, H);
               const cg = g.createRadialGradient(cx, cy, rIn, cx, cy, rOut * .8);   // one fine bright thread down the middle of each arm
               cg.addColorStop(0, 'rgba(255,235,255,.85)'); cg.addColorStop(.35, 'rgba(225,170,255,.35)'); cg.addColorStop(1, 'rgba(180,120,255,0)');
               g.strokeStyle = cg; g.lineWidth = 1.4;
-              for (let arm = 0; arm < 2; arm++) { armPath(g, 1, arm); g.stroke(); }
+              for (let arm = 0; arm < 1; arm++) { armPath(g, 1, arm); g.stroke(); }
               g.globalAlpha = 1;
               const ring = g.createRadialGradient(cx, cy, rIn * .85, cx, cy, rIn * 1.35);   // a hot band where it all piles up
               ring.addColorStop(0, `rgba(255,230,255,${.55 * k})`); ring.addColorStop(.35, `rgba(220,140,255,${.25 * k})`); ring.addColorStop(1, 'rgba(160,80,255,0)');
