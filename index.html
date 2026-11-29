@@ -27,7 +27,7 @@
 <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     --celadon: #E6EBE2;   /* page */
@@ -38,7 +38,7 @@
     --ventures: #74336B;  /* deep plum */
     --code: #D9C3D5;      /* pale plum */
     --music: #B0849F;     /* mid plum */
-    --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+    --display: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
     --sans: "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif;
     --label: 7.5rem;
     --section-gap: clamp(3.5rem, 7vw, 5rem); /* one gap between every section */
@@ -53,14 +53,14 @@
 
   /* ---------- Header ---------- */
   header.top { display: flex; justify-content: space-between; align-items: center; padding-block: 1.75rem; gap: 1rem; }
-  header.top .name { font: 400 2rem/1 var(--serif); text-decoration: none; white-space: nowrap; }
+  header.top .name { font: 600 1.6rem/1 var(--display); letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
   header.top nav { display: flex; gap: clamp(1rem, 2.5vw, 1.5rem); font-size: .95rem; }
   header.top nav a { text-decoration: none; color: var(--moss); }
   header.top nav a:hover { color: var(--ink); }
 
   /* ---------- Intro ---------- */
   .intro { padding-block: clamp(.25rem, 1.2vw, 1rem) clamp(2rem, 4vw, 2.75rem); }
-  .intro h1 { font: 400 clamp(2.6rem, 6.6vw, 5.4rem)/1.02 var(--serif); letter-spacing: -.01em; margin: 0; max-width: 15ch; }
+  .intro h1 { font: 600 clamp(2.2rem, 5.4vw, 4.4rem)/1.04 var(--display); letter-spacing: -.03em; margin: 0; max-width: 14ch; }
   .intro p { color: var(--moss); max-width: 34rem; font-size: 1.1rem; margin: 1.75rem 0 0; }
 
   /* ---------- Timeline ---------- */
@@ -74,7 +74,7 @@
   .lane-name {
     position: sticky; left: 0; z-index: 2; background: var(--celadon);
     display: flex; flex-direction: column; justify-content: center; padding-right: 1rem;
-    font: 400 1.35rem/1.05 var(--serif);
+    font: 600 1.05rem/1.05 var(--display); letter-spacing: -.01em;
   }
   .lane-name small { font: 400 .78rem/1.3 var(--sans); color: var(--moss); margin-top: .15rem; }
   .lane-body {
@@ -109,7 +109,7 @@
 
   /* ---------- Section scaffolding ---------- */
   section.block { padding-top: var(--section-gap); }
-  .block > h2 { font: 400 2rem/1 var(--serif); margin: 0 0 1.75rem; border-bottom: 1px solid var(--ink); padding-bottom: .9rem; }
+  .block > h2 { font: 600 1.6rem/1 var(--display); letter-spacing: -.02em; margin: 0 0 1.75rem; border-bottom: 1px solid var(--ink); padding-bottom: .9rem; }
   .plink { color: var(--plum); text-underline-offset: 3px; }
   .plink:hover { text-decoration-thickness: 2px; }
 
@@ -122,13 +122,13 @@
   .yt .play { position: absolute; left: 50%; top: 50%; width: 3.4rem; height: 3.4rem; margin: -1.7rem 0 0 -1.7rem; border-radius: 50%; background: var(--plum); box-shadow: 0 6px 18px -6px rgba(27,42,36,.5); }
   .yt .play::after { content: ""; position: absolute; left: 1.3rem; top: 1rem; border: .7rem solid transparent; border-left: 1.1rem solid #fff; border-right: 0; }
   .yt:hover .play, .yt:focus-visible .play { background: var(--ink); }
-  .highlights .yr { font: 400 3rem/1 var(--serif); display: block; font-variant-numeric: lining-nums; }
+  .highlights .yr { font: 500 2.4rem/1 var(--display); letter-spacing: -.03em; display: block; font-variant-numeric: lining-nums; }
   .highlights h3 { font: 500 1.08rem/1.35 var(--sans); margin: .75rem 0 .35rem; }
   .highlights p { margin: 0 0 .75rem; color: var(--moss); font-size: .97rem; }
 
   /* ---------- Work ---------- */
   .group + .group { margin-top: clamp(2.25rem, 4vw, 3rem); }
-  .group h3 { display: flex; align-items: center; gap: .6rem; font: 400 1.6rem/1 var(--serif); margin: 0 0 .5rem; }
+  .group h3 { display: flex; align-items: center; gap: .6rem; font: 600 1.3rem/1 var(--display); letter-spacing: -.01em; margin: 0 0 .5rem; }
   .swatch { width: .8rem; height: .8rem; border-radius: 2px; flex: none; }
   .project {
     display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 1.5rem; align-items: center;
@@ -144,8 +144,8 @@
   .thumb.pixel { image-rendering: pixelated; }
   .thumb.blend { mix-blend-mode: multiply; } /* lets white backgrounds in logos take on the page colour */
   .clip.narrow { white-space: normal; padding-inline: .35rem; font-size: .76rem; line-height: 1.1; }
-  .thumb.blank { display: grid; place-items: center; font: 400 2.6rem/1 var(--serif); color: var(--moss); }
-  .project h4 { font: 400 1.6rem/1.1 var(--serif); margin: 0 0 .3rem; }
+  .thumb.blank { display: grid; place-items: center; font: 600 2.2rem/1 var(--display); color: var(--moss); }
+  .project h4 { font: 600 1.3rem/1.15 var(--display); letter-spacing: -.01em; margin: 0 0 .3rem; }
   .project .when { font-size: .88rem; color: var(--moss); margin: 0 0 .35rem; font-variant-numeric: tabular-nums; }
   .project .when .now { color: var(--plum); font-weight: 600; }
   .project .desc { margin: 0; max-width: 36rem; }
@@ -154,16 +154,14 @@
   /* ---------- About ---------- */
   .about { display: grid; grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
   .about p { margin: 0 0 1rem; max-width: 34rem; font-size: 1.1rem; }
-  .about p:first-child { font: 400 1.9rem/1.2 var(--serif); }
+  .about p:first-child { font: 600 1.55rem/1.2 var(--display); letter-spacing: -.02em; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0; }
   .sides figure { margin: 0; }
   .sides img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 3px; background: var(--glaze); }
-  .sides figcaption { font: 400 1.15rem/1.2 var(--serif); margin-top: .5rem; }
-  .sides figcaption span { display: block; font: 400 .82rem/1.4 var(--sans); color: var(--moss); }
 
   /* ---------- Contact ---------- */
   .contact { padding-block: var(--section-gap) 1.5rem; }
-  .contact .big { font: 400 clamp(2.4rem, 6vw, 4.5rem)/1.05 var(--serif); margin: 0 0 2rem; max-width: 18ch; }
+  .contact .big { font: 600 clamp(2rem, 5vw, 3.6rem)/1.08 var(--display); letter-spacing: -.03em; margin: 0 0 2rem; max-width: 18ch; }
   .contact .big a { color: var(--plum); text-decoration-thickness: 1px; text-underline-offset: .12em; }
   .contact ul { list-style: none; padding: 0; margin: 0 0 clamp(1.75rem, 3.5vw, 2.25rem); display: flex; gap: 1.75rem; flex-wrap: wrap; }
   .contact ul a { color: var(--moss); text-underline-offset: 3px; }
@@ -179,7 +177,7 @@
     .project .go { grid-column: 2; }
   }
   @media (max-width: 480px) {
-    header.top .name { font-size: 1.5rem; } /* 32px name + menu don't fit side by side on phones */
+    header.top .name { font-size: 1.25rem; } /* name + menu fit side by side on phones */
     .player .vol input[type=range] { display: none; } /* keep the player within narrow screens */
     header.top nav a:first-child { display: none; }
   }
@@ -201,7 +199,7 @@
   .player .pp[aria-pressed="true"]::after { left: .8rem; top: .75rem; width: .3rem; height: 1rem; border: 0; background: #fff; box-shadow: .5rem 0 0 #fff; }
   .player .pp:hover { background: var(--ink); }
   .player .meta { min-width: 0; }
-  .player .title { font: 400 1.3rem/1.1 var(--serif); margin: 0; }
+  .player .title { font: 600 1.1rem/1.15 var(--display); letter-spacing: -.01em; margin: 0; }
   .player .by { font-size: .8rem; color: var(--moss); margin: .15rem 0 0; }
   .player .seek { display: flex; align-items: center; gap: .7rem; margin-top: .8rem; }
   .player .t { font-size: .78rem; color: var(--moss); font-variant-numeric: tabular-nums; min-width: 2.2rem; }
@@ -227,8 +225,8 @@
   .egg.hp canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .egg.void { background: radial-gradient(ellipse at center, #141633 0%, #05060C 70%); display: grid; place-items: center; }
   .egg.void canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .egg .kanji { position: relative; font: 400 clamp(3rem, 11vw, 8rem)/1 var(--serif); color: #fff; letter-spacing: .25em; padding-left: .25em; text-shadow: 0 0 30px rgba(170,190,255,.6); }
-  .egg .cap { position: absolute; left: 50%; bottom: 2.5rem; transform: translateX(-50%); font: 400 1.6rem/1 var(--serif); color: var(--plum); letter-spacing: .3em; padding-left: .3em; }
+  .egg .kanji { position: relative; font: 500 clamp(3rem, 11vw, 8rem)/1 var(--display); color: #fff; letter-spacing: .25em; padding-left: .25em; text-shadow: 0 0 30px rgba(170,190,255,.6); }
+  .egg .cap { position: absolute; left: 50%; bottom: 2.5rem; transform: translateX(-50%); font: 500 1.6rem/1 var(--display); color: var(--plum); letter-spacing: .3em; padding-left: .3em; }
   .mugen { cursor: default; }
 
   /* Header avatar: headshot that flips to the Miro photo on hover */
@@ -242,7 +240,7 @@
   header.top .name:hover .pm, header.top .name:focus-visible .pm { transform: rotateY(-180deg); }
   header.top .name:hover .miro, header.top .name:focus-visible .miro { transform: rotateY(0); }
   @media (max-width: 380px) {
-    header.top .name { font-size: 1.3rem; gap: .5rem; }
+    header.top .name { font-size: 1.1rem; gap: .5rem; }
     header.top nav { gap: .85rem; }
   }
 </style>
@@ -490,8 +488,8 @@
           <p>When I'm not working, I'm producing music, gaming, or playing sports.</p>
         </div>
         <div class="sides">
-          <figure><img src="NewHeadshot.jpg" alt="Portrait of Eugene Kim"><figcaption>Eugene<span>Product Owner</span></figcaption></figure>
-          <figure><img src="MiroStage.jpg" alt="Eugene performing as Miro at Borahae Con 2026" loading="lazy"><figcaption>Miro<span>Musician</span></figcaption></figure>
+          <figure><img src="NewHeadshot.jpg" alt="Portrait of Eugene Kim"></figure>
+          <figure><img src="MiroStage.jpg" alt="Eugene performing as Miro at Borahae Con 2026" loading="lazy"></figure>
         </div>
       </div>
     </section>
