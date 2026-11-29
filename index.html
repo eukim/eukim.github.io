@@ -1043,8 +1043,7 @@
       const T = { travel: 2600, merge: 700, bubbles: 1400, form: 500, hold: 1300, boom: 900 };   // collide → bubbles → purple → detonate
       const tMerge = T.travel, tBub = tMerge + T.merge, tForm = tBub + T.bubbles, tHold = tForm + T.form, tBoom = tHold + T.hold, total = tBoom + T.boom;
       const turnSpeed = Math.min(360, Math.round(R * 2 * dpr)) * 2 / 1800;
-      let planted = false, vLast = null, armCanvas = null;
-      const armCtx = (w, h) => { if (!armCanvas) { armCanvas = document.createElement('canvas'); armCanvas.width = Math.ceil(w); armCanvas.height = Math.ceil(h); } return armCanvas.getContext('2d'); };
+      let planted = false;
       await new Promise(done => {
         const t0 = performance.now();
         (function frame(now) {
@@ -1097,33 +1096,16 @@
           } else if (t < tBoom) {                                                   // 3. Hollow Purple forms from the gathered glitter
             const f = Math.min(1, (t - tForm) / T.form);
             let rp = R * 1.2 * (1 + .03 * Math.sin(t / 110)) * (.35 + .65 * ease(f));
-            const VX = 1000, k = Math.max(0, (t - (tBoom - VX)) / VX), kk = k * k;    // space winds into a vortex before it fires
+            const VX = 1000, k = Math.max(0, (t - (tBoom - VX)) / VX);                  // it gathers itself before it fires: the light around it is drawn in
             calmRings = 1 - k;
             if (k > 0) {
               rp *= 1 - .14 * Math.sin(k * Math.PI);
-              const rIn = rp * 1.2 * 1.08, rOut = Math.hypot(W, H) * .62, dt = Math.min(50, t - (vLast ?? t)); vLast = t;
+              const rIn = rp * 1.2 * 1.08, rOut = Math.hypot(W, H) * .62;
               g.save();
               const pull = g.createRadialGradient(cx, cy, rIn, cx, cy, rOut);       // the light around it is dragged inward
               pull.addColorStop(0, `rgba(0,0,8,${.15 * k})`); pull.addColorStop(.5, `rgba(0,0,8,${.45 * k})`); pull.addColorStop(1, `rgba(0,0,8,${.6 * k})`);
               g.fillStyle = pull; g.fillRect(0, 0, W, H);
-              g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
-              const spin = t / (700 - 380 * k), tight = 2.1 + 1.6 * k;
-              const armPath = (x, sc, arm) => { x.beginPath();                      // a logarithmic spiral arm
-                for (let st = 0; st <= 40; st++) { const fr = st / 40, rr = rIn * Math.pow(rOut / rIn, fr), ang = spin + Math.log(rr / rIn) * tight * .9;
-                  const px = (cx + Math.cos(ang) * rr) * sc, py = (cy + Math.sin(ang) * rr) * sc; st ? x.lineTo(px, py) : x.moveTo(px, py); } };
-              const q4 = .25, ax = armCtx(W * q4, H * q4);                         // soft glow drawn small, then scaled up: smooth falloff, no banding
-              ax.clearRect(0, 0, W * q4, H * q4); ax.globalCompositeOperation = 'lighter'; ax.lineCap = 'round';
-              const fg = ax.createRadialGradient(cx * q4, cy * q4, rIn * q4, cx * q4, cy * q4, rOut * q4);
-              fg.addColorStop(0, 'rgba(240,180,255,1)'); fg.addColorStop(.3, 'rgba(190,110,255,.6)'); fg.addColorStop(1, 'rgba(120,60,255,0)');
-              ax.strokeStyle = fg;
-              for (let arm = 0; arm < 1; arm++) { armPath(ax, q4, arm); for (const [w, a] of [[26, .05], [16, .07], [9, .1], [4, .14]]) { ax.globalAlpha = a; ax.lineWidth = w; ax.stroke(); } }
-              ax.globalAlpha = 1;
-              g.globalAlpha = k; g.imageSmoothingQuality = 'high'; g.drawImage(armCanvas, 0, 0, W * q4, H * q4, 0, 0, W, H);
-              const cg = g.createRadialGradient(cx, cy, rIn, cx, cy, rOut * .8);   // one fine bright thread down the middle of each arm
-              cg.addColorStop(0, 'rgba(255,235,255,.85)'); cg.addColorStop(.35, 'rgba(225,170,255,.35)'); cg.addColorStop(1, 'rgba(180,120,255,0)');
-              g.strokeStyle = cg; g.lineWidth = 1.4;
-              for (let arm = 0; arm < 1; arm++) { armPath(g, 1, arm); g.stroke(); }
-              g.globalAlpha = 1;
+              g.globalCompositeOperation = 'lighter';
               const ring = g.createRadialGradient(cx, cy, rIn * .85, cx, cy, rIn * 1.35);   // a hot band where it all piles up
               ring.addColorStop(0, `rgba(255,230,255,${.55 * k})`); ring.addColorStop(.35, `rgba(220,140,255,${.25 * k})`); ring.addColorStop(1, 'rgba(160,80,255,0)');
               g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, rIn * 1.35, 0, 6.2832); g.moveTo(cx + rIn * .85, cy); g.arc(cx, cy, rIn * .85, 0, 6.2832, true); g.fill();   // tucked under the sphere: no gap at its edge
