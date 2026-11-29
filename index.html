@@ -722,105 +722,165 @@
         g.shadowBlur = 0; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       };
 
-      // The crater the sphere leaves behind: scorched ground, cracks, a raised lip
-      const CR = R * 1.25, CS = Math.ceil(CR * 3 * dpr);
-      const crater = document.createElement('canvas'); crater.width = crater.height = CS;
+      // A giant crater, baked once: scorched halo, blasted streaks, a rubble rim, a deep pit, long cracks
+      const CR = Math.min(420, Math.max(120, Math.min(W, H) * .36)), CH = Math.ceil(CR * 3.2);
+      const crater = document.createElement('canvas'); crater.width = crater.height = Math.ceil(CH * dpr);
       (() => {
-        const x = crater.getContext('2d'), h = CS / 2, k = dpr; x.scale(k, k); const m = CS / 2 / k;
-        const scorch = x.createRadialGradient(m, m, 0, m, m, CR * 1.45);
-        scorch.addColorStop(0, 'rgba(4,2,6,1)'); scorch.addColorStop(.24, 'rgba(10,6,10,.98)'); scorch.addColorStop(.32, 'rgba(28,18,24,.9)');
-        scorch.addColorStop(.55, 'rgba(45,32,38,.55)'); scorch.addColorStop(.8, 'rgba(55,42,48,.2)'); scorch.addColorStop(1, 'rgba(60,45,50,0)');
-        x.fillStyle = scorch; x.beginPath(); x.arc(m, m, CR * 1.45, 0, 7); x.fill();
-        x.filter = `blur(${CR * .04}px)`;                                   // uneven burn marks
+        const x = crater.getContext('2d'); x.scale(dpr, dpr); const m = CH / 2;
+        const halo = x.createRadialGradient(m, m, CR * .7, m, m, CR * 1.55);
+        halo.addColorStop(0, 'rgba(38,26,32,.75)'); halo.addColorStop(.45, 'rgba(48,34,40,.35)'); halo.addColorStop(1, 'rgba(55,40,46,0)');
+        x.fillStyle = halo; x.beginPath(); x.arc(m, m, CR * 1.55, 0, 7); x.fill();
+        x.filter = `blur(${CR * .015}px)`;                                    // streaks of blasted material
         for (let i = 0; i < 70; i++) {
-          const a = rnd(0, 6.283), d = CR * rnd(.3, 1.2), r = CR * rnd(.05, .18);
-          x.fillStyle = `rgba(${rnd(15, 40)},${rnd(8, 22)},${rnd(14, 30)},${rnd(.15, .4)})`;
-          x.beginPath(); x.ellipse(m + Math.cos(a) * d, m + Math.sin(a) * d, r * rnd(1, 2.2), r, a, 0, 7); x.fill();
+          const a = rnd(0, 6.283), r1 = CR * rnd(.9, 1), r2 = CR * rnd(1.15, 1.55), w = rnd(.015, .05);
+          x.fillStyle = `rgba(${rnd(20, 40)},${rnd(12, 24)},${rnd(18, 30)},${rnd(.18, .4)})`;
+          x.beginPath(); x.moveTo(m + Math.cos(a - w) * r1, m + Math.sin(a - w) * r1);
+          x.lineTo(m + Math.cos(a) * r2, m + Math.sin(a) * r2); x.lineTo(m + Math.cos(a + w) * r1, m + Math.sin(a + w) * r1); x.fill();
+        }
+        x.filter = `blur(${CR * .012}px)`;                                    // rubble rim, lit from the top-left
+        for (let i = 0; i < 260; i++) {
+          const a = rnd(0, 6.283), d = CR * rnd(.84, 1.0), r = CR * rnd(.02, .06), lit = Math.cos(a + 2.356);
+          const c = lit > 0 ? 120 + lit * 60 : 60 + lit * 30;
+          x.fillStyle = `rgba(${c},${c - 10},${c - 4},${rnd(.35, .7)})`;
+          x.beginPath(); x.ellipse(m + Math.cos(a) * d, m + Math.sin(a) * d, r * rnd(1, 1.8), r, a, 0, 7); x.fill();
         }
         x.filter = 'none';
-        x.strokeStyle = 'rgba(150,135,145,.35)'; x.lineWidth = CR * .05;      // raised lip around the hole
-        x.beginPath(); x.arc(m, m, CR * .42, 0, 7); x.stroke();
-        x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = CR * .03;
-        x.beginPath(); x.arc(m, m, CR * .37, 0, 7); x.stroke();
-        x.lineCap = 'round';                                                  // cracks radiating outward
-        for (let i = 0; i < 9; i++) {
-          let a = i / 9 * 6.283 + rnd(-.25, .25), r = CR * .42, px = m + Math.cos(a) * r, py = m + Math.sin(a) * r, w = rnd(3, 4.5);
-          const end = CR * rnd(.85, 1.4), dir = a;
-          while (r < end) {
-            a = dir + rnd(-.09, .09); r += rnd(5, 10); w *= .9;
-            const nx = m + Math.cos(a) * r, ny = m + Math.sin(a) * r;
-            x.strokeStyle = 'rgba(10,5,8,.9)'; x.lineWidth = Math.max(.6, w);
-            x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny;
-          }
+        const ph = [rnd(0, 6.283), rnd(0, 6.283), rnd(0, 6.283)], N = 140;
+        const edge = a => CR * (.8 + .025 * Math.sin(3 * a + ph[0]) + .018 * Math.sin(5 * a + ph[1]) + .01 * Math.sin(11 * a + ph[2]));
+        const ring = (k, jitter) => { const p = new Path2D();                  // a closed outline at k × the pit edge
+          for (let i = 0; i <= N; i++) { const a = i / N * 6.283, r = edge(a) * k + (jitter ? rnd(-jitter, jitter) : 0);
+            i ? p.lineTo(m + Math.cos(a) * r, m + Math.sin(a) * r) : p.moveTo(m + Math.cos(a) * r, m + Math.sin(a) * r); }
+          return p; };
+        const lipLight = x.createLinearGradient(m - CR, m - CR, m + CR, m + CR);  // raised rim, lit from the top-left
+        lipLight.addColorStop(0, 'rgba(175,165,170,.7)'); lipLight.addColorStop(.5, 'rgba(110,98,105,.6)'); lipLight.addColorStop(1, 'rgba(55,45,52,.7)');
+        x.filter = `blur(${CR * .01}px)`; x.fillStyle = lipLight; x.fill(ring(1.16, CR * .012)); x.filter = 'none';
+        const pit = ring(1, 0);
+        x.save(); x.clip(pit);
+        const floor = x.createRadialGradient(m + CR * .12, m + CR * .14, CR * .05, m, m, CR * .85);
+        floor.addColorStop(0, 'rgb(34,24,32)'); floor.addColorStop(.55, 'rgb(14,9,13)'); floor.addColorStop(1, 'rgb(5,3,6)');
+        x.fillStyle = floor; x.fillRect(0, 0, CH, CH);
+        const wall = x.createLinearGradient(m - CR, m - CR, m + CR, m + CR);   // shadowed upper wall, lit lower wall
+        wall.addColorStop(0, 'rgba(0,0,0,.65)'); wall.addColorStop(.5, 'rgba(0,0,0,0)'); wall.addColorStop(1, 'rgba(150,125,140,.22)');
+        x.fillStyle = wall; x.fillRect(0, 0, CH, CH);
+        const residue = x.createRadialGradient(m, m, 0, m, m, CR * .5);        // faint purple scorch at the bottom
+        residue.addColorStop(0, 'rgba(140,60,220,.22)'); residue.addColorStop(1, 'rgba(140,60,220,0)');
+        x.fillStyle = residue; x.fillRect(0, 0, CH, CH);
+        for (let i = 0; i < 900; i++) {
+          const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * CR * .85;
+          x.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${rnd(.2, .5)})` : `rgba(120,100,115,${rnd(.1, .3)})`;
+          x.fillRect(m + Math.cos(a) * d, m + Math.sin(a) * d, rnd(1, 3), rnd(1, 3));
         }
-        for (let i = 0; i < 160; i++) {                                     // flung debris
-          const a = rnd(0, 6.283), d = CR * rnd(.5, 1.6);
-          x.fillStyle = `rgba(20,12,16,${rnd(.3, .8)})`; x.fillRect(m + Math.cos(a) * d, m + Math.sin(a) * d, rnd(1, 2.6), rnd(1, 2.6));
+        x.restore();
+        x.lineCap = 'round';                                                    // long cracks out of the rim
+        const crack = (px, py, dir, len, w) => {
+          let ang = dir, gone = 0;
+          while (gone < len) {
+            ang += rnd(-.22, .22) + (dir - ang) * .25;                            // wander a little, keep heading out
+            const step = rnd(7, 13), nx = px + Math.cos(ang) * step, ny = py + Math.sin(ang) * step;
+            x.strokeStyle = 'rgba(10,5,8,.9)'; x.lineWidth = Math.max(.7, w * (1 - gone / len));
+            x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke();
+            if (w * (1 - gone / len) > 1.6 && Math.random() < .07) crack(nx, ny, ang + rnd(-.7, .7), len * rnd(.2, .35), w * .55);
+            px = nx; py = ny; gone += step;
+          }
+        };
+        for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + rnd(-.2, .2), r0 = edge(a) * 1.1;
+          crack(m + Math.cos(a) * r0, m + Math.sin(a) * r0, a, CR * rnd(.25, .5), rnd(4, 6.5)); }
+        for (let i = 0; i < 520; i++) {                                         // flung chunks
+          const a = rnd(0, 6.283), d = CR * rnd(.95, 1.6), sz = rnd(1, 5) * (1.7 - d / CR);
+          x.fillStyle = `rgba(${rnd(15, 45)},${rnd(10, 30)},${rnd(14, 36)},${rnd(.4, .85)})`;
+          x.fillRect(m + Math.cos(a) * d, m + Math.sin(a) * d, sz, sz * rnd(.6, 1.2));
         }
       })();
-      const embers = Array.from({ length: 46 }, () => ({ a: rnd(0, 6.283), d: CR * rnd(.22, .5), s: rnd(1, 2.6), f: rnd(0, 6.283) }));
-      const smoke = [];
-      const shake = on => document.querySelectorAll('body > :not(.egg)').forEach(el => el.style.transform = on ? `translate(${rnd(-6, 6)}px, ${rnd(-6, 6)}px)` : '');
+
+      // The crater is set into the page itself at the reader's spot, so it scrolls with the content
+      const plant = () => {
+        const docH = document.documentElement.scrollHeight, top0 = scrollY + cy - CH / 2, top = Math.max(0, top0);
+        const wrap = document.createElement('div'); wrap.className = 'crater';
+        Object.assign(wrap.style, { position: 'absolute', left: '0', width: '100%', top: top + 'px', height: Math.max(0, Math.min(CH - (top - top0), docH - top)) + 'px',
+                                    overflow: 'hidden', pointerEvents: 'none', zIndex: 90 });
+        document.body.appendChild(wrap);
+        const cw = wrap.clientWidth, fc = document.createElement('canvas');
+        fc.width = Math.ceil(cw * dpr); fc.height = Math.ceil(CH * dpr);
+        Object.assign(fc.style, { position: 'absolute', left: '0', top: (top0 - top) + 'px', width: cw + 'px', height: CH + 'px' });
+        wrap.appendChild(fc);
+        const f = fc.getContext('2d'); f.scale(dpr, dpr);
+        const mx = cx - wrap.getBoundingClientRect().left, my = CH / 2;
+        const embers = Array.from({ length: 140 }, () => { const a = rnd(0, 6.283), d = CR * Math.sqrt(Math.random()) * .95;
+                                                           return { x: mx + Math.cos(a) * d, y: my + Math.sin(a) * d, s: rnd(1, 3.2), p: rnd(0, 6.283) }; });
+        const smoke = []; let clock = 0, last = performance.now(); const t0 = last;
+        (function tick(now) {
+          const v = now - t0, dt = Math.min(50, now - last); last = now;
+          f.clearRect(0, 0, cw, CH);
+          f.drawImage(crater, mx - CH / 2, my - CH / 2, CH, CH);
+          const heat = Math.max(0, 1 - v / 3500);                               // embers cool down
+          if (heat > 0) {
+            f.shadowColor = '#C77DFF'; f.shadowBlur = 10;
+            for (const e of embers) { f.fillStyle = `rgba(220,150,255,${heat * (.5 + .5 * Math.sin(v / 90 + e.p))})`; f.beginPath(); f.arc(e.x, e.y, e.s, 0, 7); f.fill(); }
+            f.shadowBlur = 0;
+          }
+          if (v < 3800) for (clock += dt; clock > 45; clock -= 45) smoke.push({  // smoke rising out of the pit
+            x: mx + rnd(-CR * .55, CR * .55), y: my + rnd(-CR * .4, CR * .4), r: rnd(CR * .12, CR * .25),
+            vx: rnd(-.015, .015), vy: rnd(-.1, -.05), age: 0, life: rnd(1800, 2800) });
+          for (let i = smoke.length - 1; i >= 0; i--) {
+            const p = smoke[i]; p.age += dt; if (p.age > p.life) { smoke.splice(i, 1); continue; }
+            p.x += p.vx * dt + Math.sin((p.age + i * 40) / 400) * .3; p.y += p.vy * dt; p.r += .03 * dt;
+            const a = .2 * Math.sin(p.age / p.life * Math.PI);
+            const puff = f.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+            puff.addColorStop(0, `rgba(118,112,122,${a})`); puff.addColorStop(1, 'rgba(118,112,122,0)');
+            f.fillStyle = puff; f.beginPath(); f.arc(p.x, p.y, p.r, 0, 7); f.fill();
+          }
+          if (v < 3800 || smoke.length) requestAnimationFrame(tick);
+          else { f.clearRect(0, 0, cw, CH); f.drawImage(crater, mx - CH / 2, my - CH / 2, CH, CH); }   // settle: just the crater stays
+        })(last);
+      };
+
+      const shake = amt => document.querySelectorAll('body > :not(.egg)').forEach(el => el.style.transform = amt ? `translate(${rnd(-amt, amt)}px, ${rnd(-amt, amt)}px)` : '');
+      const debris = Array.from({ length: 160 }, () => { const a = rnd(0, 6.283), sp = rnd(.4, 1.6); return { a, sp, s: rnd(2, 6), d: 0 }; });
 
       const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      const T = { travel: 1150, flash: 220, hold: 1100, shoot: 420, smoke: 4200 };
-      const tShoot = T.travel + T.flash + T.hold, tImpact = tShoot + T.shoot, total = tImpact + T.smoke;
+      const T = { travel: 1150, flash: 220, hold: 900, boom: 900 };
+      const tBoom = T.travel + T.flash + T.hold, total = tBoom + T.boom;
       const turnSpeed = Math.min(360, Math.round(R * 2 * dpr)) * 2 / 1800;
+      let planted = false;
       await new Promise(done => {
-        const t0 = performance.now(); let last = t0, puffClock = 0;
+        const t0 = performance.now();
         (function frame(now) {
-          const t = now - t0, dt = Math.min(50, now - last); last = now; g.clearRect(0, 0, W, H);
-          const bg = t < 350 ? t / 350 : t > tImpact ? Math.max(0, 1 - (t - tImpact) / 600) : 1;
+          const t = now - t0; g.clearRect(0, 0, W, H);
+          const bg = t < 350 ? t / 350 : t > tBoom + 250 ? Math.max(0, 1 - (t - tBoom - 250) / 550) : 1;
           g.fillStyle = `rgba(5,3,14,${.88 * bg})`; g.fillRect(0, 0, W, H);
           if (t < T.travel) {
             const p = ease(t / T.travel), dx = (W / 2 + R * 2) * (1 - p);
             drawPlanet(red(-t * turnSpeed), cx - dx - R * .55 * p, cy, 1, RED);    // surface rolls right, toward blue
             drawPlanet(blue(t * turnSpeed), cx + dx + R * .55 * p, cy, -1, BLUE);   // surface rolls left, toward red
-          } else if (t < tImpact) {
+          } else if (t < tBoom) {
             const u = t - T.travel;
             let rp = R * 1.2 * (1 + .03 * Math.sin(t / 110));
             if (u < T.flash) rp *= .5 + .5 * (u / T.flash);
-            if (t > tShoot) {                                                       // fire into the page: shrink away fast
-              const q = (t - tShoot) / T.shoot;
-              rp *= 1 + .25 * Math.sin(Math.min(q * 3, 1) * Math.PI) - Math.pow(q, 2.2) * .95;
-              g.strokeStyle = `rgba(220,170,255,${.5 * q})`; g.lineWidth = 2;        // speed lines rushing inward
-              for (let i = 0; i < 28; i++) {
-                const a = i / 28 * 6.283 + t / 300, r1 = Math.max(W, H) * (.7 - q * .5), r2 = r1 * .55;
-                g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
-              }
-            }
-            drawPurple(Math.max(4, rp), t, 1);
+            if (t > tBoom - 350) rp *= 1 - .18 * Math.sin((t - tBoom + 350) / 350 * Math.PI);   // draws in before it blows
+            drawPurple(rp, t, 1);
             if (u < T.flash * 1.5) { g.fillStyle = `rgba(255,240,255,${.85 * (1 - u / (T.flash * 1.5))})`; g.fillRect(0, 0, W, H); }
-          } else {
-            const v = t - tImpact, fadeOut = v > T.smoke - 1400 ? 1 - (v - (T.smoke - 1400)) / 1400 : 1;
-            shake(v < 320);
-            g.globalAlpha = fadeOut; g.drawImage(crater, cx - CS / 2 / dpr, cy - CS / 2 / dpr, CS / dpr, CS / dpr);
-            for (const e of embers) {                                               // smouldering embers
-              const glow = Math.max(0, 1 - v / 3200) * (.55 + .45 * Math.sin(t / 90 + e.f));
-              g.fillStyle = `rgba(215,140,255,${glow * fadeOut})`; g.shadowColor = '#C77DFF'; g.shadowBlur = 8;
-              g.beginPath(); g.arc(cx + Math.cos(e.a) * e.d, cy + Math.sin(e.a) * e.d, e.s, 0, 7); g.fill();
+          } else {                                                                  // detonation
+            const q = (t - tBoom) / T.boom;
+            if (!planted) { planted = true; plant(); }
+            shake(q < .55 ? 14 * (1 - q / .55) : 0);
+            const fire = g.createRadialGradient(cx, cy, 0, cx, cy, R * (1.2 + 6 * Math.pow(q, .5)));
+            fire.addColorStop(0, `rgba(255,255,255,${1 - q})`); fire.addColorStop(.35, `rgba(225,165,255,${.85 * (1 - q)})`);
+            fire.addColorStop(.75, `rgba(140,50,230,${.5 * (1 - q)})`); fire.addColorStop(1, 'rgba(120,40,210,0)');
+            g.fillStyle = fire; g.fillRect(0, 0, W, H);
+            for (const [delay, col] of [[0, '230,190,255'], [.12, '170,100,255']]) {      // shockwaves
+              const k = Math.max(0, (q - delay) / (1 - delay));
+              if (k > 0 && k < 1) { g.strokeStyle = `rgba(${col},${1 - k})`; g.lineWidth = 10 * (1 - k) + 1;
+                g.beginPath(); g.arc(cx, cy, R + k * Math.hypot(W, H) * .7, 0, 7); g.stroke(); }
             }
-            g.shadowBlur = 0;
-            if (v < 2800) for (puffClock += dt; puffClock > 60; puffClock -= 60) smoke.push({   // smoke rising from the hole
-              x: cx + rnd(-CR * .3, CR * .3), y: cy + rnd(-CR * .15, CR * .15), r: rnd(CR * .1, CR * .2),
-              vx: rnd(-.012, .012), vy: rnd(-.09, -.05), age: 0, life: rnd(1500, 2400) });
-            for (let i = smoke.length - 1; i >= 0; i--) {
-              const p = smoke[i]; p.age += dt; if (p.age > p.life) { smoke.splice(i, 1); continue; }
-              p.x += p.vx * dt + Math.sin((p.age + i * 40) / 400) * .25; p.y += p.vy * dt; p.r += .025 * dt;
-              const life = p.age / p.life, a = .2 * Math.sin(life * Math.PI) * fadeOut;
-              const puff = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-              puff.addColorStop(0, `rgba(120,114,124,${a})`); puff.addColorStop(1, 'rgba(120,114,124,0)');
-              g.fillStyle = puff; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+            for (const d of debris) {                                               // rubble flung outward
+              d.d = d.sp * (t - tBoom) * .9;
+              g.fillStyle = `rgba(30,18,28,${Math.max(0, 1 - q * 1.1)})`;
+              g.fillRect(cx + Math.cos(d.a) * d.d, cy + Math.sin(d.a) * d.d, d.s, d.s);
             }
-            g.globalAlpha = 1;
-            if (v < 500) {                                                          // impact flash and shockwave
-              const q = v / 500;
-              g.fillStyle = `rgba(245,225,255,${.7 * (1 - q) * (1 - q)})`; g.fillRect(0, 0, W, H);
-              g.strokeStyle = `rgba(210,150,255,${1 - q})`; g.lineWidth = 6 * (1 - q) + 1;
-              g.beginPath(); g.arc(cx, cy, CR * .4 + q * Math.max(W, H) * .6, 0, 7); g.stroke();
-            }
+            const white = q < .12 ? q / .12 : Math.max(0, 1 - (q - .12) / .4);   // blinding flash
+            g.fillStyle = `rgba(255,248,255,${.95 * white})`; g.fillRect(0, 0, W, H);
           }
-          t < total ? requestAnimationFrame(frame) : (shake(false), done());
+          t < total ? requestAnimationFrame(frame) : (shake(0), done());
         })(t0);
       });
       L.remove();
