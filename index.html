@@ -1120,20 +1120,24 @@
               const spin = t / (700 - 380 * k), tight = 2.1 + 1.6 * k;
               for (let arm = 0; arm < 3; arm++) {                                  // three galaxy-like arms of soft light
                 g.beginPath();
-                for (let st = 0; st <= 48; st++) { const fr = st / 48, rr = rIn * Math.pow(rOut / rIn, fr), ang = spin + arm * 2.094 + Math.log(rr / rIn) * tight * .9;
+                for (let st = 0; st <= 32; st++) { const fr = st / 32, rr = rIn * Math.pow(rOut / rIn, fr), ang = spin + arm * 2.094 + Math.log(rr / rIn) * tight * .9;
                   st ? g.lineTo(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr) : g.moveTo(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr); }
                 g.strokeStyle = fadeArm;
-                for (const [w, a] of [[70, .05], [34, .08], [14, .14], [4, .3], [1.5, .6]]) { g.globalAlpha = a * k; g.lineWidth = w * (.6 + .4 * k); g.stroke(); }
+                for (const [w, a] of [[56, .07], [16, .14], [2.5, .55]]) { g.globalAlpha = a * k; g.lineWidth = w * (.6 + .4 * k); g.stroke(); }
               }
               g.globalAlpha = 1;
-              for (const p of motes) {                                              // sparks streaming in, faster as they near the sphere
+              const lanes = [[], [], [], []];                                       // sparks streaming in, faster as they near the sphere (batched by brightness)
+              for (const p of motes) {
                 if (p.r == null || p.r < rIn) { p.r = rIn + (rOut - rIn) * (p.r == null ? Math.random() : rnd(.85, 1)); p.a = rnd(0, 6.283); }
                 const r0 = p.r, a0 = p.a;
                 p.r -= p.r * dt * (.0011 + .0028 * kk) * p.v; p.a += dt * .0022 * Math.sqrt(rOut / p.r) * (.6 + 1.4 * k) * p.v;
-                const near = 1 - (p.r - rIn) / (rOut - rIn);
-                g.strokeStyle = `rgba(255,${190 + p.c},255,${(.15 + .75 * near) * k})`; g.lineWidth = p.s * (.6 + near);
-                g.beginPath(); g.moveTo(cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0); g.lineTo(cx + Math.cos(p.a) * p.r, cy + Math.sin(p.a) * p.r); g.stroke();
+                lanes[Math.min(3, Math.floor((1 - (p.r - rIn) / (rOut - rIn)) * 4))].push(cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0, cx + Math.cos(p.a) * p.r, cy + Math.sin(p.a) * p.r);
               }
+              lanes.forEach((ln, i) => {
+                g.strokeStyle = `rgba(255,${200 + i * 15},255,${(.2 + .25 * i) * k})`; g.lineWidth = 1 + i * .5; g.beginPath();
+                for (let j = 0; j < ln.length; j += 4) { g.moveTo(ln[j], ln[j + 1]); g.lineTo(ln[j + 2], ln[j + 3]); }
+                g.stroke();
+              });
               const ring = g.createRadialGradient(cx, cy, rIn * .85, cx, cy, rIn * 1.35);   // a hot band where it all piles up
               ring.addColorStop(0, `rgba(255,230,255,${.55 * k})`); ring.addColorStop(.35, `rgba(220,140,255,${.25 * k})`); ring.addColorStop(1, 'rgba(160,80,255,0)');
               g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, rIn * 1.35, 0, 6.2832); g.moveTo(cx + rIn * .85, cy); g.arc(cx, cy, rIn * .85, 0, 6.2832, true); g.fill();   // tucked under the sphere: no gap at its edge
