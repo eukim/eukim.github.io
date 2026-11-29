@@ -570,21 +570,57 @@
 
     // 無下限 · Infinity: nothing on the page lets the cursor reach it
     async function infinity() {
-      const cap = layer(); cap.innerHTML = '<span class="cap">無下限</span>'; fade(cap, 0, 1, 400);
+      const R = 90;                                                                 // reach of the barrier around the cursor
       const els = [...document.querySelectorAll('a, button, .thumb, .project h4, .yt, .highlights .yr, .intro h1, .player')];
-      const move = e => els.forEach(el => {
+      const orig = new Map(els.map(el => [el, el.getAttribute('style')]));
+      let px = null, py = null;
+      const move = e => { px = e.clientX; py = e.clientY; els.forEach(el => {
         const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        const nx = Math.max(r.left, Math.min(e.clientX, r.right)), ny = Math.max(r.top, Math.min(e.clientY, r.bottom));
-        const dx = nx - e.clientX || cx - e.clientX, dy = ny - e.clientY || cy - e.clientY, d = Math.hypot(nx - e.clientX, ny - e.clientY);
-        const R = 90, push = d < R ? (R - d) * 1.1 : 0, len = Math.hypot(dx, dy) || 1;
+        const nx = Math.max(r.left, Math.min(px, r.right)), ny = Math.max(r.top, Math.min(py, r.bottom));
+        const dx = nx - px || cx - px, dy = ny - py || cy - py, d = Math.hypot(nx - px, ny - py);
+        const push = d < R ? (R - d) * 1.1 : 0, len = Math.hypot(dx, dy) || 1;
         el.style.transition = 'transform .18s ease-out';
         el.style.transform = push ? `translate(${dx / len * push}px, ${dy / len * push}px)` : '';
-      });
+      }); };
+
+      // A faint force field around the cursor: a soft bubble with a slow shimmer along its edge
+      const L = layer(), c = document.createElement('canvas'), dpr = Math.min(devicePixelRatio || 1, 2);
+      Object.assign(c.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+      c.width = innerWidth * dpr; c.height = innerHeight * dpr; L.append(c);
+      const g = c.getContext('2d'); g.scale(dpr, dpr);
+      const t0 = performance.now(), LEN = 10000; let on = true;
+      (function field(now) {
+        if (!on) return;
+        const t = now - t0, a = Math.min(1, t / 400, Math.max(0, (LEN - t) / 400));   // fade in and out
+        g.clearRect(0, 0, innerWidth, innerHeight);
+        if (px !== null && a > 0) {
+          const pulse = 1 + .025 * Math.sin(t / 420), r = R * pulse;
+          const glow = g.createRadialGradient(px, py, r * .55, px, py, r * 1.08);           // soft bubble
+          glow.addColorStop(0, 'rgba(140,170,240,0)'); glow.addColorStop(.75, `rgba(140,170,240,${.08 * a})`);
+          glow.addColorStop(.93, `rgba(140,170,240,${.2 * a})`); glow.addColorStop(1, 'rgba(140,170,240,0)');
+          g.fillStyle = glow; g.beginPath(); g.arc(px, py, r * 1.08, 0, 7); g.fill();
+          g.strokeStyle = `rgba(110,140,220,${.35 * a})`; g.lineWidth = 1;                // the barrier's edge
+          g.beginPath(); g.arc(px, py, r, 0, 7); g.stroke();
+          g.lineCap = 'round';                                                            // light sliding around the edge
+          for (let i = 0; i < 3; i++) {
+            const s = t / (900 + i * 350) * (i % 2 ? -1 : 1) + i * 2.1;
+            g.strokeStyle = `rgba(95,125,215,${(.45 - i * .1) * a})`; g.lineWidth = 1.6 - i * .3;
+            g.beginPath(); g.arc(px, py, r - i * 1.5, s, s + .7 - i * .15); g.stroke();
+          }
+        }
+        requestAnimationFrame(field);
+      })(t0);
+
       addEventListener('mousemove', move);
-      await wait(10000);
+      await wait(LEN);
       removeEventListener('mousemove', move);
-      els.forEach(el => { el.style.transform = ''; setTimeout(() => el.style.transition = '', 300); });
-      await fade(cap, 1, 0, 500); cap.remove();
+      on = false; L.remove();
+      els.forEach(el => { el.style.transform = ''; });
+      await wait(300);                                                                // let everything glide back, then restore exactly
+      const restore = () => els.forEach(el => { const o = orig.get(el);
+        if (o == null) { if (el.hasAttribute('style')) el.removeAttribute('style'); } else if (el.getAttribute('style') !== o) el.setAttribute('style', o); });
+      for (let i = 0; i < 8; i++) { restore(); await new Promise(r => requestAnimationFrame(r)); }
+      restore(); setTimeout(restore, 200);
     }
 
     // 虚式「茈」 · Hollow Purple: a red and a blue planet, each turning on a north–south axis
@@ -955,8 +991,8 @@
       await fade(L, 0, 1, 300); await wait(1500); await fade(L, 1, 0, 400); L.remove();
     }
 
-    // Effects play in order and loop; Infinity needs a cursor, so phones skip it.
-    const order = [hollowPurple, domain].concat(mouse ? [infinity] : []);
+    // Effects play in order (Infinity, Hollow Purple, Domain Expansion) and loop; Infinity needs a cursor, so phones skip it.
+    const order = (mouse ? [infinity] : []).concat([hollowPurple, domain]);
     let next = 0;
     async function trigger() {
       if (busy) return; busy = true;
