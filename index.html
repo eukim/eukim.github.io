@@ -855,7 +855,7 @@
           const v = now - t0, dt = Math.min(50, now - last); last = now;
           const q = v < HEAL ? 0 : Math.min(1, (v - HEAL) / HEAL_LEN), k = 1 - q * q * (3 - 2 * q);   // k: 1 → 0 as it heals
           if (v >= HEAL && !healed) { healed = true; page.heal(); }
-          if (q > 0) { f.clearRect(0, 0, cw, CH); if (k > 0) drawHole(f, mx, my, HOLE * k, Math.min(1, k * 1.4)); }
+          if (q > 0) { f.clearRect(0, 0, cw, CH); if (k > 0) drawHole(f, mx, my, HOLE * k, 1); }   // the hole stays solid all the way closed
           sm.clearRect(0, 0, cw, H);
           if (v < 3600) for (clock += dt; clock > 80; clock -= 80) smoke.push({       // smoke drifting up out of the void
             x: rnd(cw * .05, cw * .95), y: rnd(H * .15, H * .95), r: rnd(60, 140),
