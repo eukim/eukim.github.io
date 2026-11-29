@@ -723,9 +723,9 @@
       };
 
       // ---- Destroying the page ----
-      const HOLE = Math.min(R * 1.2 * 1.03 * 1.8, Math.min(W, H) * .42), CR = HOLE / .78, CH = Math.ceil(HOLE * 3.8);   // room above for rising smoke   // hole = the purple ball at full size
+      const HOLE = Math.hypot(W, H) / 2 * 1.15, CR = HOLE / .78, CH = Math.ceil(HOLE * 2 + 240);   // bigger than the whole screen
       const PAGE = getComputedStyle(document.body).backgroundColor || '#E6EBE2';
-      const ZONE = HOLE * 2.1;
+      const ZONE = HOLE * 1.4;
       const original = new Map();                                                 // exact style attributes, to put back afterwards
       const remember = el => { if (!original.has(el)) original.set(el, el.getAttribute('style')); };
       const putBack = el => { const o = original.get(el); o == null ? el.removeAttribute('style') : el.setAttribute('style', o); };
@@ -811,27 +811,25 @@
         };
       };
 
-      // The hole: a clean circular cut through the page, with depth below
-      const crater = document.createElement('canvas'); crater.width = crater.height = Math.ceil(CH * dpr);
-      (() => {
-        const x = crater.getContext('2d'); x.scale(dpr, dpr); const m = CH / 2;
-        x.save(); x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = HOLE * .12;     // soft shadow where the page edge lifts
-        x.fillStyle = '#000'; x.beginPath(); x.arc(m, m, HOLE, 0, 7); x.fill(); x.restore();
-        x.save(); x.beginPath(); x.arc(m, m, HOLE, 0, 7); x.clip();
-        const deep = x.createRadialGradient(m, m + HOLE * .2, 0, m, m, HOLE);         // the void
+      // The hole: a clean circular cut through the page, drawn live so it can be any size
+      const specks = Array.from({ length: 500 }, () => ({ a: rnd(0, 6.283), d: Math.sqrt(Math.random()) * .9, s: rnd(.6, 1.8), o: rnd(.05, .22) }));
+      const drawHole = (x, mx, my, r, alpha) => {
+        x.save(); x.globalAlpha = alpha;
+        const lift = x.createRadialGradient(mx, my, r * .98, mx, my, r * 1.06);        // soft shadow where the page edge lifts
+        lift.addColorStop(0, 'rgba(0,0,0,.3)'); lift.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = lift; x.beginPath(); x.arc(mx, my, r * 1.06, 0, 7); x.fill();
+        x.beginPath(); x.arc(mx, my, r, 0, 7); x.clip();
+        const deep = x.createRadialGradient(mx, my + r * .2, 0, mx, my, r);             // the void
         deep.addColorStop(0, 'rgb(28,12,38)'); deep.addColorStop(.6, 'rgb(10,5,14)'); deep.addColorStop(1, 'rgb(3,1,5)');
-        x.fillStyle = deep; x.fillRect(0, 0, CH, CH);
-        const wall = x.createLinearGradient(m, m - HOLE, m, m + HOLE);                 // the cut wall: dark under the top edge
+        x.fillStyle = deep; x.fillRect(mx - r, my - r, r * 2, r * 2);
+        const wall = x.createLinearGradient(mx, my - r, mx, my + r);                     // the cut wall: dark under the top edge
         wall.addColorStop(0, 'rgba(0,0,0,.7)'); wall.addColorStop(.25, 'rgba(0,0,0,0)'); wall.addColorStop(.92, 'rgba(0,0,0,0)'); wall.addColorStop(1, 'rgba(120,90,140,.25)');
-        x.fillStyle = wall; x.fillRect(0, 0, CH, CH);
-        for (let i = 0; i < 160; i++) { const a = rnd(0, 6.283), d = Math.sqrt(Math.random()) * HOLE * .9;   // faint purple far below
-          x.fillStyle = `rgba(190,120,255,${rnd(.05, .22)})`; x.fillRect(m + Math.cos(a) * d, m + Math.sin(a) * d, rnd(.6, 1.6), rnd(.6, 1.6)); }
+        x.fillStyle = wall; x.fillRect(mx - r, my - r, r * 2, r * 2);
+        for (const p of specks) { x.fillStyle = `rgba(190,120,255,${p.o})`; x.fillRect(mx + Math.cos(p.a) * p.d * r, my + Math.sin(p.a) * p.d * r, p.s, p.s); }  // faint purple far below
         x.restore();
-        x.strokeStyle = 'rgba(25,12,30,.9)'; x.lineWidth = 1.5;                         // crisp cut edge
-        x.beginPath(); x.arc(m, m, HOLE, 0, 7); x.stroke();
-        x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1;                       // a hairline of light on the page side
-        x.beginPath(); x.arc(m, m, HOLE + 1.5, Math.PI * .55, Math.PI * 1.45); x.stroke();
-      })();
+        x.save(); x.globalAlpha = alpha; x.strokeStyle = 'rgba(25,12,30,.9)'; x.lineWidth = 1.5;   // crisp cut edge
+        x.beginPath(); x.arc(mx, my, r, 0, 7); x.stroke(); x.restore();
+      };
 
       // Set the hole into the page at the reader's spot (it scrolls with the content), then heal it
       const plant = page => {
@@ -840,40 +838,34 @@
         Object.assign(wrap.style, { position: 'absolute', left: '0', width: '100%', top: top + 'px', height: Math.max(0, Math.min(CH - (top - top0), docH - top)) + 'px',
                                     overflow: 'hidden', pointerEvents: 'none', zIndex: 90 });
         document.body.appendChild(wrap);
-        const cw = wrap.clientWidth, fc = document.createElement('canvas');
-        fc.width = Math.ceil(cw * dpr); fc.height = Math.ceil(CH * dpr);
-        Object.assign(fc.style, { position: 'absolute', left: '0', top: (top0 - top) + 'px', width: cw + 'px', height: CH + 'px' });
-        wrap.appendChild(fc);
-        const f = fc.getContext('2d'); f.scale(dpr, dpr);
+        const cw = wrap.clientWidth, cdpr = Math.min(dpr, 1.25);                    // the hole canvas is huge; keep it light on memory
+        const layer2 = (w, h, y) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * cdpr); c.height = Math.ceil(h * cdpr);
+          Object.assign(c.style, { position: 'absolute', left: '0', top: y + 'px', width: w + 'px', height: h + 'px' }); wrap.appendChild(c);
+          const x = c.getContext('2d'); x.scale(cdpr, cdpr); return x; };
+        const f = layer2(cw, CH, top0 - top);                                         // the hole (drawn once, redrawn only while closing)
+        const sm = layer2(cw, H, scrollY - top);                                      // smoke, only over the visible screen
         const mx = cx - wrap.getBoundingClientRect().left, my = CH / 2;
+        drawHole(f, mx, my, HOLE, 1);
+        const puff = document.createElement('canvas'); puff.width = puff.height = 128;   // one soft puff, reused for all smoke
+        { const p = puff.getContext('2d'), gr = p.createRadialGradient(64, 64, 0, 64, 64, 64);
+          gr.addColorStop(0, 'rgba(118,112,122,1)'); gr.addColorStop(1, 'rgba(118,112,122,0)'); p.fillStyle = gr; p.fillRect(0, 0, 128, 128); }
         const smoke = []; let clock = 0, last = performance.now(), healed = false; const t0 = last;
         const HEAL = 5000, HEAL_LEN = 1400;   // longer than the slowest fly-home (1.2 s)
         (function tick(now) {
           const v = now - t0, dt = Math.min(50, now - last); last = now;
           const q = v < HEAL ? 0 : Math.min(1, (v - HEAL) / HEAL_LEN), k = 1 - q * q * (3 - 2 * q);   // k: 1 → 0 as it heals
           if (v >= HEAL && !healed) { healed = true; page.heal(); }
-          f.clearRect(0, 0, cw, CH);
-          if (k > 0) {
-            const S = CH * k; f.globalAlpha = Math.min(1, k * 1.4);
-            f.drawImage(crater, mx - S / 2, my - S / 2, S, S);
-            f.globalAlpha = 1;
-          }
-          const heat = Math.max(0, 1 - v / 3500);                                    // the cut edge glows, then cools
-          if (heat > 0 && k > 0) {
-            f.strokeStyle = `rgba(200,130,255,${.85 * heat})`; f.lineWidth = 2; f.shadowColor = '#C77DFF'; f.shadowBlur = 16 * heat;
-            f.beginPath(); f.arc(mx, my, HOLE * k, 0, 7); f.stroke(); f.shadowBlur = 0;
-          }
-          if (v < 3600) for (clock += dt; clock > 45; clock -= 45) smoke.push({     // smoke rising out of the hole
-            x: mx + rnd(-HOLE * .6, HOLE * .6), y: my + rnd(-HOLE * .5, HOLE * .5), r: rnd(HOLE * .15, HOLE * .3),
+          if (q > 0) { f.clearRect(0, 0, cw, CH); if (k > 0) drawHole(f, mx, my, HOLE * k, Math.min(1, k * 1.4)); }
+          sm.clearRect(0, 0, cw, H);
+          if (v < 3600) for (clock += dt; clock > 80; clock -= 80) smoke.push({       // smoke drifting up out of the void
+            x: rnd(cw * .05, cw * .95), y: rnd(H * .15, H * .95), r: rnd(60, 140),
             vx: rnd(-.015, .015), vy: rnd(-.1, -.05), age: 0, life: rnd(1800, 2800) });
           for (let i = smoke.length - 1; i >= 0; i--) {
             const p = smoke[i]; p.age += dt; if (p.age > p.life) { smoke.splice(i, 1); continue; }
             p.x += p.vx * dt + Math.sin((p.age + i * 40) / 400) * .3; p.y += p.vy * dt; p.r += .03 * dt;
-            const a = .2 * Math.sin(p.age / p.life * Math.PI);
-            const puff = f.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-            puff.addColorStop(0, `rgba(118,112,122,${a})`); puff.addColorStop(1, 'rgba(118,112,122,0)');
-            f.fillStyle = puff; f.beginPath(); f.arc(p.x, p.y, p.r, 0, 7); f.fill();
+            sm.globalAlpha = .2 * Math.sin(p.age / p.life * Math.PI); sm.drawImage(puff, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
           }
+          sm.globalAlpha = 1;
           if (q < 1 || smoke.length) requestAnimationFrame(tick);
           else {                                                                    // restore, keep tidying for a few frames, then remove the hole
             page.finish(); let n = 0;
