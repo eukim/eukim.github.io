@@ -985,7 +985,6 @@
       };
 
       // The hole: a clean circular cut through the page, drawn live so it can be any size
-      const specks = Array.from({ length: 500 }, () => ({ a: rnd(0, 6.283), d: Math.sqrt(Math.random()) * .9, s: rnd(.6, 1.8), o: rnd(.05, .22) }));
       const drawHole = (x, mx, my, r, alpha) => {
         x.save(); x.globalAlpha = alpha;
         const lift = x.createRadialGradient(mx, my, r * .98, mx, my, r * 1.06);        // soft shadow where the page edge lifts
@@ -993,12 +992,11 @@
         x.fillStyle = lift; x.beginPath(); x.arc(mx, my, r * 1.06, 0, 7); x.fill();
         x.beginPath(); x.arc(mx, my, r, 0, 7); x.clip();
         const deep = x.createRadialGradient(mx, my + r * .2, 0, mx, my, r);             // the void
-        deep.addColorStop(0, 'rgb(28,12,38)'); deep.addColorStop(.6, 'rgb(10,5,14)'); deep.addColorStop(1, 'rgb(3,1,5)');
+        deep.addColorStop(0, 'rgb(8,4,10)'); deep.addColorStop(1, 'rgb(2,1,3)');           // just emptiness
         x.fillStyle = deep; x.fillRect(mx - r, my - r, r * 2, r * 2);
         const wall = x.createLinearGradient(mx, my - r, mx, my + r);                     // the cut wall: dark under the top edge
         wall.addColorStop(0, 'rgba(0,0,0,.7)'); wall.addColorStop(.25, 'rgba(0,0,0,0)'); wall.addColorStop(.92, 'rgba(0,0,0,0)'); wall.addColorStop(1, 'rgba(120,90,140,.25)');
         x.fillStyle = wall; x.fillRect(mx - r, my - r, r * 2, r * 2);
-        for (const p of specks) { x.fillStyle = `rgba(190,120,255,${p.o})`; x.fillRect(mx + Math.cos(p.a) * p.d * r, my + Math.sin(p.a) * p.d * r, p.s, p.s); }  // faint purple far below
         x.restore();
         x.save(); x.globalAlpha = alpha; x.strokeStyle = 'rgba(25,12,30,.9)'; x.lineWidth = 1.5;   // crisp cut edge
         x.beginPath(); x.arc(mx, my, r, 0, 7); x.stroke(); x.restore();
@@ -1016,13 +1014,8 @@
           Object.assign(c.style, { position: 'absolute', left: '0', top: y + 'px', width: w + 'px', height: h + 'px' }); wrap.appendChild(c);
           const x = c.getContext('2d'); x.scale(cdpr, cdpr); return x; };
         const f = layer2(cw, CH, top0 - top);                                         // the hole (drawn once, redrawn only while closing)
-        const sm = layer2(cw, H, scrollY - top);                                      // drifting glitter and bubbles, over the visible screen
         const mx = cx - wrap.getBoundingClientRect().left, my = CH / 2;
         drawHole(f, mx, my, HOLE, 1);
-        const scx = cx, scy = H / 2, span = Math.hypot(W, H) * .55;                   // dust spreads on from where the burst left it
-        const dust = Array.from({ length: 260 }, () => { const a = rnd(0, 6.283), d = Math.pow(Math.random(), .6) * span;
-          return { x: scx + Math.cos(a) * d, y: scy + Math.sin(a) * d, vx: Math.cos(a) * rnd(.004, .02), vy: Math.sin(a) * rnd(.004, .02) - .006, s: rnd(1, 2.4), p: rnd(0, 6.283), c: rnd(0, 55) }; });
-        const DUST_END = 4200;
         let last = performance.now(), finished = false; const t0 = last;
         const HEAL = 5000, HEAL_LEN = 1400, SETTLE = 800;     // close the hole at 5 s; the page regrows behind its edge
         (function tick(now) {
@@ -1034,16 +1027,7 @@
           if (v >= HEAL) page.heal(HOLE * k);                                          // the page grows back as the edge passes it
           if (v >= HEAL + HEAL_LEN + SETTLE && !finished) { finished = true; page.finish(); tidy(); }
           if (q > 0) { f.clearRect(0, 0, cw, CH); if (k > 0) drawHole(f, mx, my, HOLE * k, 1); }   // the hole stays solid all the way closed
-          sm.clearRect(0, 0, cw, H);
-          const thin = Math.max(0, Math.min(1, (DUST_END - v) / 1200));              // the glitter thins out before the hole closes
-          if (thin > 0) {
-            sm.save(); sm.globalCompositeOperation = 'lighter';
-            for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt;
-              sm.fillStyle = `rgba(255,${200 + d.c},255,${(.4 + .6 * Math.sin(v / 120 + d.p)) * .5 * thin})`; sm.fillRect(d.x, d.y, d.s, d.s); }
-            sm.restore();
-          }
-          sm.globalAlpha = 1;
-          if (!finished || v < DUST_END) requestAnimationFrame(tick);
+          if (!finished) requestAnimationFrame(tick);
           else {                                                                    // restore, keep tidying for a few frames, then remove the hole
             let n = 0;
             (function settle() { tidy(); if (++n < 8) requestAnimationFrame(settle); else { wrap.remove(); tidy(); setTimeout(tidy, 200); } })();
@@ -1051,9 +1035,9 @@
         })(last);
       };
       const burst = Array.from({ length: 700 }, () => ({ a: rnd(0, 6.283), sp: Math.pow(Math.random(), .6), s: rnd(1, 2.6), p: rnd(0, 6.283), c: rnd(0, 55) }));
-      const pops = Array.from({ length: 42 }, (_, i) => ({ a: rnd(0, 6.283), sp: rnd(.2, 1), r: rnd(6, 46) * (Math.random() < .2 ? 1.4 : 1), ph: rnd(0, 6.283),
+      const pops = Array.from({ length: 70 }, (_, i) => ({ a: rnd(0, 6.283), sp: rnd(.2, 1), r: rnd(3, 16) * (Math.random() < .15 ? 1.5 : 1), ph: rnd(0, 6.283),
         spin: rnd(-1, 1), pop: Math.random() < .55 ? rnd(.35, .9) : 2, kind: 0 }));
-      pops.forEach(b => { b.kind = b.r > 44 ? 2 : b.r < 14 ? 1 : 0; });
+      pops.forEach(b => { b.kind = b.r > 19 ? 2 : b.r < 6 ? 1 : 0; });
       const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
       const T = { travel: 2600, merge: 700, bubbles: 1400, form: 500, hold: 1300, boom: 900 };   // collide → bubbles → purple → detonate
       const tMerge = T.travel, tBub = tMerge + T.merge, tForm = tBub + T.bubbles, tHold = tForm + T.form, tBoom = tHold + T.hold, total = tBoom + T.boom;
