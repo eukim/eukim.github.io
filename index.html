@@ -723,9 +723,9 @@
       };
 
       // ---- Destroying the page ----
-      const HOLE = R * 1.2 * 1.03, CR = HOLE / .78, CH = Math.ceil(HOLE * 5);   // extra room so rising smoke isn't clipped   // hole = the purple ball at full size
+      const HOLE = Math.min(R * 1.2 * 1.03 * 1.8, Math.min(W, H) * .42), CR = HOLE / .78, CH = Math.ceil(HOLE * 3.8);   // room above for rising smoke   // hole = the purple ball at full size
       const PAGE = getComputedStyle(document.body).backgroundColor || '#E6EBE2';
-      const ZONE = HOLE * 2.6;
+      const ZONE = HOLE * 2.1;
       const original = new Map();                                                 // exact style attributes, to put back afterwards
       const remember = el => { if (!original.has(el)) original.set(el, el.getAttribute('style')); };
       const putBack = el => { const o = original.get(el); o == null ? el.removeAttribute('style') : el.setAttribute('style', o); };
@@ -753,14 +753,20 @@
           const dx = ex - cx, dy = ey - cy, d = Math.hypot(dx, dy) || 1;
           if (d > ZONE) continue;
           remember(el); if (el.classList.contains('shard')) el.style.display = 'inline-block';
-          let tf, filt, op;
+          let tf, filt, op, mx2, my2, extra;
           if (d < HOLE) {                                                           // vaporised
-            tf = `translate(${dx * rnd(.8, 1.6)}px, ${dy * rnd(.8, 1.6)}px) rotate(${rnd(-120, 120)}deg) scale(.2)`; filt = 'brightness(.3)'; op = '0';
+            mx2 = dx * rnd(.8, 1.6); my2 = dy * rnd(.8, 1.6); extra = ` rotate(${rnd(-120, 120)}deg) scale(.2)`; filt = 'brightness(.3)'; op = '0';
           } else {                                                                  // blown back and scorched
             const f = 1 - (d - HOLE) / (ZONE - HOLE), push = f * CR * rnd(.3, .7);
-            tf = `translate(${dx / d * push}px, ${dy / d * push + rnd(-6, 6) * f}px) rotate(${rnd(-35, 35) * f}deg)`;
+            mx2 = dx / d * push; my2 = dy / d * push + rnd(-6, 6) * f; extra = ` rotate(${rnd(-35, 35) * f}deg)`;
             filt = `brightness(${1 - .5 * f}) sepia(${.7 * f}) contrast(${1 + .2 * f})`; op = String(1 - .25 * f);
           }
+          // keep every piece inside the page, so the page never grows or scrolls sideways
+          const pad = Math.hypot(r.width, r.height) / 2 + 4, pageW = document.documentElement.clientWidth, pageH = document.documentElement.scrollHeight;
+          const docX = ex + scrollX, docY = ey + scrollY;
+          mx2 = Math.max(pad - docX, Math.min(pageW - pad - docX, mx2));
+          my2 = Math.max(pad - docY, Math.min(pageH - pad - docY, my2));
+          tf = `translate(${mx2}px, ${my2}px)` + extra;
           el.style.transition = `transform ${rnd(.35, .6)}s cubic-bezier(.12,.9,.25,1), filter .35s, opacity .4s`;
           requestAnimationFrame(() => { el.style.transform = tf; el.style.filter = filt; el.style.opacity = op; });
           hit.push(el);
@@ -846,7 +852,11 @@
             puff.addColorStop(0, `rgba(118,112,122,${a})`); puff.addColorStop(1, 'rgba(118,112,122,0)');
             f.fillStyle = puff; f.beginPath(); f.arc(p.x, p.y, p.r, 0, 7); f.fill();
           }
-          if (q < 1 || smoke.length) requestAnimationFrame(tick); else { page.finish(); wrap.remove(); tidy(); setTimeout(tidy, 100); }
+          if (q < 1 || smoke.length) requestAnimationFrame(tick);
+          else {                                                                    // restore, keep tidying for a few frames, then remove the hole
+            page.finish(); let n = 0;
+            (function settle() { tidy(); if (++n < 8) requestAnimationFrame(settle); else { wrap.remove(); tidy(); setTimeout(tidy, 200); } })();
+          }
         })(last);
       };
       const debris = Array.from({ length: 120 }, () => ({ a: rnd(0, 6.283), sp: rnd(.4, 1.5), s: rnd(4, 12), rot: rnd(0, 6.283), spin: rnd(-.02, .02) }));
