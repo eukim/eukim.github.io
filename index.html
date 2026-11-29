@@ -565,7 +565,7 @@
   (() => {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
-    let busy = false, last = null, typed = '';
+    let busy = false, typed = '';
     const layer = cls => { const d = document.createElement('div'); d.className = 'egg ' + (cls || ''); document.body.appendChild(d); return d; };
     const fade = (el, from, to, ms) => el.animate([{ opacity: from }, { opacity: to }], { duration: ms, fill: 'forwards' }).finished;
     const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -742,13 +742,16 @@
       await fade(L, 0, 1, 300); await wait(1500); await fade(L, 1, 0, 400); L.remove();
     }
 
+    // Effects play in order and loop; Infinity needs a cursor, so phones skip it.
+    const order = [hollowPurple, domain].concat(mouse ? [infinity] : []);
+    let next = 0;
     async function trigger() {
       if (busy) return; busy = true;
       try {
         if (calm) return await quiet();
-        const pool = [hollowPurple, domain].concat(mouse ? [infinity] : []).filter(f => f !== last || false);
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        last = pick; await pick();
+        const pick = order[next];
+        next = (next + 1) % order.length;
+        await pick();
       } finally { busy = false; }
     }
 
