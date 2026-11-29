@@ -743,22 +743,16 @@
       let bolts = [], lastBolt = -1e9;
       // Glitter that lives inside the purple sphere, and a translucent purple bubble sprite
       const glitter = Array.from({ length: 240 }, () => ({ a: rnd(0, 6.283), d: Math.sqrt(Math.random()), s: rnd(1, 2.4), p: rnd(0, 6.283), c: rnd(0, 55), w: rnd(.4, 1.4) * (Math.random() < .5 ? -1 : 1) }));
-      const bubbleSprite = turn => {                                                // a thin iridescent film: nearly clear inside, colour on the rim
-        const c = document.createElement('canvas'); c.width = c.height = 160; const b = c.getContext('2d'), h = 80, r = 70;
-        const body = b.createRadialGradient(h, h, r * .2, h, h, r);
-        body.addColorStop(0, 'rgba(210,170,255,.03)'); body.addColorStop(.72, 'rgba(185,130,255,.09)'); body.addColorStop(.94, 'rgba(215,170,255,.32)'); body.addColorStop(1, 'rgba(255,255,255,0)');
-        b.fillStyle = body; b.beginPath(); b.arc(h, h, r, 0, 7); b.fill();
-        let rim;
-        if (b.createConicGradient) { rim = b.createConicGradient(turn, h, h);
-          [[0, '255,90,220'], [.18, '150,110,255'], [.38, '110,225,255'], [.55, '255,160,240'], [.75, '175,95,255'], [1, '255,90,220']].forEach(([o, col]) => rim.addColorStop(o, `rgba(${col},.9)`)); }
-        else rim = 'rgba(220,160,255,.85)';
-        b.shadowColor = '#C9A0FF'; b.shadowBlur = 9; b.strokeStyle = rim; b.lineWidth = 3; b.beginPath(); b.arc(h, h, r - 3, 0, 7); b.stroke(); b.shadowBlur = 0;
-        b.strokeStyle = 'rgba(255,255,255,.28)'; b.lineWidth = 1.4; b.beginPath(); b.arc(h, h, r - 8, .5, 2.3); b.stroke();   // reflection on the far wall
-        b.fillStyle = 'rgba(255,255,255,.8)'; b.beginPath(); b.ellipse(h - r * .42, h - r * .44, r * .2, r * .08, -.78, 0, 7); b.fill();   // window highlight
-        b.beginPath(); b.arc(h - r * .12, h - r * .64, r * .045, 0, 7); b.fill();
+      const bubbleSprite = () => {                                                  // translucent purple bubble (the original look)
+        const c = document.createElement('canvas'); c.width = c.height = 160; const b = c.getContext('2d');
+        b.translate(16, 16);
+        const body = b.createRadialGradient(52, 48, 4, 64, 64, 62);
+        body.addColorStop(0, 'rgba(225,190,255,.75)'); body.addColorStop(.55, 'rgba(160,100,235,.5)'); body.addColorStop(.92, 'rgba(120,70,210,.75)'); body.addColorStop(1, 'rgba(120,70,210,0)');
+        b.fillStyle = body; b.beginPath(); b.arc(64, 64, 62, 0, 7); b.fill();
+        b.fillStyle = 'rgba(255,255,255,.55)'; b.beginPath(); b.ellipse(46, 42, 13, 8, -.6, 0, 7); b.fill();
         return c;
       };
-      const bubbleKinds = [0, 2.1, 4.2].map(bubbleSprite);
+      const bubbleKinds = [0, 1, 2].map(bubbleSprite);
       // A sphere of living energy: two plasma maps wrapped onto a sphere, turning against each other
       const sphereLayer = (D, paint) => {
         const TW = D * 2, TH = D, map = document.createElement('canvas'); map.width = TW; map.height = TH;
@@ -1099,7 +1093,7 @@
                 g.restore(); continue;
               }
               const wob = .07 * Math.sin(t / 120 + b.ph);
-              g.save(); g.globalAlpha = fadeOut * (.55 + .45 * b.sp); g.translate(x, y); g.rotate(b.spin * t / 900);
+              g.save(); g.globalAlpha = fadeOut; g.translate(x, y);
               g.scale(1 + wob, 1 - wob); g.drawImage(bubbleKinds[b.kind], -r * 1.143, -r * 1.143, r * 2.286, r * 2.286); g.restore();
             }
             g.globalAlpha = 1;
