@@ -581,7 +581,7 @@
         el.style.transform = push ? `translate(${dx / len * push}px, ${dy / len * push}px)` : '';
       });
       addEventListener('mousemove', move);
-      await wait(6000);
+      await wait(10000);
       removeEventListener('mousemove', move);
       els.forEach(el => { el.style.transform = ''; setTimeout(() => el.style.transition = '', 300); });
       await fade(cap, 1, 0, 500); cap.remove();
@@ -810,27 +810,28 @@
         const smoke = []; let clock = 0, last = performance.now(); const t0 = last;
         (function tick(now) {
           const v = now - t0, dt = Math.min(50, now - last); last = now;
-          f.clearRect(0, 0, cw, CH);
+          const life = v < 5000 ? 1 : Math.max(0, 1 - (v - 5000) / 800);   // visible for 5 s, then fades away
+          f.clearRect(0, 0, cw, CH); f.globalAlpha = life;
           f.drawImage(crater, mx - CH / 2, my - CH / 2, CH, CH);
           const heat = Math.max(0, 1 - v / 3500);                               // embers cool down
           if (heat > 0) {
             f.shadowColor = '#C77DFF'; f.shadowBlur = 10;
-            for (const e of embers) { f.fillStyle = `rgba(220,150,255,${heat * (.5 + .5 * Math.sin(v / 90 + e.p))})`; f.beginPath(); f.arc(e.x, e.y, e.s, 0, 7); f.fill(); }
+            for (const e of embers) { f.fillStyle = `rgba(220,150,255,${heat * life * (.5 + .5 * Math.sin(v / 90 + e.p))})`; f.beginPath(); f.arc(e.x, e.y, e.s, 0, 7); f.fill(); }
             f.shadowBlur = 0;
           }
-          if (v < 3800) for (clock += dt; clock > 45; clock -= 45) smoke.push({  // smoke rising out of the pit
+          if (v < 3600) for (clock += dt; clock > 45; clock -= 45) smoke.push({  // smoke rising out of the pit
             x: mx + rnd(-CR * .55, CR * .55), y: my + rnd(-CR * .4, CR * .4), r: rnd(CR * .12, CR * .25),
             vx: rnd(-.015, .015), vy: rnd(-.1, -.05), age: 0, life: rnd(1800, 2800) });
           for (let i = smoke.length - 1; i >= 0; i--) {
             const p = smoke[i]; p.age += dt; if (p.age > p.life) { smoke.splice(i, 1); continue; }
             p.x += p.vx * dt + Math.sin((p.age + i * 40) / 400) * .3; p.y += p.vy * dt; p.r += .03 * dt;
-            const a = .2 * Math.sin(p.age / p.life * Math.PI);
+            const a = .2 * Math.sin(p.age / p.life * Math.PI) * life;
             const puff = f.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
             puff.addColorStop(0, `rgba(118,112,122,${a})`); puff.addColorStop(1, 'rgba(118,112,122,0)');
             f.fillStyle = puff; f.beginPath(); f.arc(p.x, p.y, p.r, 0, 7); f.fill();
           }
-          if (v < 3800 || smoke.length) requestAnimationFrame(tick);
-          else { f.clearRect(0, 0, cw, CH); f.drawImage(crater, mx - CH / 2, my - CH / 2, CH, CH); }   // settle: just the crater stays
+          f.globalAlpha = 1;
+          if (life > 0) requestAnimationFrame(tick); else wrap.remove();
         })(last);
       };
 
