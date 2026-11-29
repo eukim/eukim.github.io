@@ -749,41 +749,110 @@
         body.addColorStop(0, 'rgba(225,190,255,.75)'); body.addColorStop(.55, 'rgba(160,100,235,.5)'); body.addColorStop(.92, 'rgba(120,70,210,.75)'); body.addColorStop(1, 'rgba(120,70,210,0)');
         b.fillStyle = body; b.beginPath(); b.arc(64, 64, 62, 0, 7); b.fill();
         b.fillStyle = 'rgba(255,255,255,.55)'; b.beginPath(); b.ellipse(46, 42, 13, 8, -.6, 0, 7); b.fill(); }
-      const ripples = (rp, t, alpha) => {                                           // space rippling around the sphere
-        for (let i = 0; i < 3; i++) {
-          const ph = (t / 1100 + i / 3) % 1;
-          g.strokeStyle = `rgba(190,160,255,${.32 * (1 - ph) * alpha})`; g.lineWidth = 2.2 * (1 - ph) + .5;
-          g.beginPath(); g.arc(cx, cy, rp * (1.15 + ph * 1.7), 0, 7); g.stroke();
+      // A sphere of living energy: two plasma maps wrapped onto a sphere, turning against each other
+      const sphereLayer = (D, paint) => {
+        const TW = D * 2, TH = D, map = document.createElement('canvas'); map.width = TW; map.height = TH;
+        const m = map.getContext('2d'); paint(m, TW, TH, fn => (x, ...a) => { for (const o of [-TW, 0, TW]) fn(x + o, ...a); });
+        const tex = new Uint32Array(m.getImageData(0, 0, TW, TH).data.buffer), pix = [], col = [], row = [];
+        for (let py = 0; py < D; py++) for (let px = 0; px < D; px++) {
+          const dx = (px + .5) / D * 2 - 1, dy = (py + .5) / D * 2 - 1;
+          if (dx * dx + dy * dy > 1) continue;
+          const w = Math.sqrt(1 - dy * dy) || 1e-6;
+          pix.push(py * D + px);
+          col.push(Math.floor((Math.asin(Math.max(-1, Math.min(1, dx / w))) / Math.PI + .5) * TW / 2));
+          row.push(Math.min(TH - 1, Math.floor((Math.asin(dy) / Math.PI + .5) * TH)) * TW);
         }
+        const out = document.createElement('canvas'); out.width = out.height = D;
+        const o = out.getContext('2d'), img = o.createImageData(D, D), dst = new Uint32Array(img.data.buffer), n = pix.length;
+        return turn => {
+          const sft = ((Math.round(turn) % TW) + TW) % TW;
+          for (let i = 0; i < n; i++) { let c = col[i] + sft; if (c >= TW) c -= TW; dst[pix[i]] = tex[row[i] + c]; }
+          o.putImageData(img, 0, 0); return out;
+        };
+      };
+      const OD = Math.min(300, Math.round(R * 1.5 * 2 * dpr));                    // texture size: soft plasma upscales fine, and keeps it smooth
+      const orbBase = sphereLayer(OD, (m, TW, TH, wrap) => {                       // roiling violet clouds
+        m.fillStyle = 'rgb(58,8,104)'; m.fillRect(0, 0, TW, TH);
+        m.filter = `blur(${OD * .03}px)`;
+        for (let i = 0; i < 160; i++) {
+          const y = rnd(0, TH), r = rnd(OD * .03, OD * .12), w = r * rnd(1.5, 3.5), hot = Math.random();
+          m.fillStyle = hot < .3 ? `rgba(255,${rnd(90, 150)},235,${rnd(.25, .5)})` : hot < .75 ? `rgba(${rnd(150, 200)},${rnd(50, 90)},255,${rnd(.3, .6)})` : `rgba(20,0,45,${rnd(.3, .6)})`;
+          wrap((x, yy) => { m.beginPath(); m.ellipse(x, yy, w, r, rnd(-.4, .4), 0, 7); m.fill(); })(rnd(0, TW), y);
+        }
+        m.filter = 'none';
+      });
+      const orbVeins = sphereLayer(OD, (m, TW, TH, wrap) => {                      // bright filaments of energy
+        const strand = (x0, y0, blur, lw, col) => {
+          m.filter = blur ? `blur(${blur}px)` : 'none'; m.strokeStyle = col; m.lineWidth = lw; m.lineCap = 'round';
+          wrap(x => { m.beginPath(); m.moveTo(x, y0); let px = x, py = y0;
+            for (let k = 0; k < 5; k++) { const nx = px + rnd(TW * .05, TW * .1), ny = Math.max(4, Math.min(TH - 4, py + rnd(-TH * .05, TH * .05)));
+              m.quadraticCurveTo((px + nx) / 2, (py + ny) / 2 + rnd(-TH * .04, TH * .04), nx, ny); px = nx; py = ny; }
+            m.stroke(); })(x0);
+        };
+        for (let i = 0; i < 26; i++) {
+          const x = rnd(0, TW), y = rnd(TH * .1, TH * .9), hue = Math.random() < .5 ? '255,150,240' : '200,160,255';
+          strand(x, y, OD * .02, rnd(4, 9), `rgba(${hue},.35)`);                    // glow…
+          strand(x, y, 0, rnd(.7, 1.3), 'rgba(255,240,255,.55)');                    // …around a hot thread (same random path isn't needed: it reads as layered plasma)
+        }
+        m.filter = 'none';
+      });
+      const flares = Array.from({ length: 36 }, (_, i) => ({ a: i / 36 * 6.283 + rnd(-.05, .05), sp: rnd(.6, 1.8), ph: rnd(0, 6.283), len: rnd(.08, .3), w: rnd(2, 6), bend: rnd(-.35, .35) }));
+      const lens = (rp, t, alpha) => {                                              // space bending around it: soft bright/dark ring pairs drifting out
+        g.save(); g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 3; i++) {
+          const ph = (t / 1400 + i / 3) % 1, r = rp * (1.25 + ph * 1.9), w = rp * .18 * (1 - ph * .5);
+          const ring = g.createRadialGradient(cx, cy, r - w, cx, cy, r + w);
+          ring.addColorStop(0, 'rgba(150,90,255,0)'); ring.addColorStop(.5, `rgba(190,150,255,${.16 * (1 - ph) * alpha})`); ring.addColorStop(1, 'rgba(150,90,255,0)');
+          g.strokeStyle = ring; g.lineWidth = w * 2; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();   // paint only the ring itself
+        }
+        g.restore();
       };
       const drawPurple = (rp, t, alpha) => {
-        ripples(rp, t, alpha);
-        g.globalAlpha = alpha;
-        const haze = g.createRadialGradient(cx, cy, rp * .6, cx, cy, rp * 2.1);             // lavender glow around it
-        haze.addColorStop(0, 'rgba(225,180,255,.75)'); haze.addColorStop(.35, 'rgba(185,110,250,.35)'); haze.addColorStop(1, 'rgba(160,70,240,0)');
-        g.fillStyle = haze; g.beginPath(); g.arc(cx, cy, rp * 2.1, 0, 7); g.fill();
-        const body = g.createRadialGradient(cx, cy, 0, cx, cy, rp);                            // purple body with a deeper band
-        body.addColorStop(0, '#F3D6FF'); body.addColorStop(.32, '#C263FF'); body.addColorStop(.6, '#7A1FD0');
-        body.addColorStop(.8, '#9A3BEE'); body.addColorStop(.92, 'rgba(185,110,255,.55)'); body.addColorStop(1, 'rgba(200,140,255,0)');
-        g.fillStyle = body; g.beginPath(); g.arc(cx, cy, rp, 0, 7); g.fill();
-        const S = rp * 2 / .92;
-        for (const [img, spin, a, mode] of [[swirlB, -t / 1100, .8, 'source-over'], [swirlA, t / 1500, .7, 'screen']]) {
-          g.save(); g.globalAlpha = alpha * a; g.globalCompositeOperation = mode;
-          g.translate(cx, cy); g.rotate(spin); g.drawImage(img, -S / 2, -S / 2, S, S); g.restore();
+        rp *= 1.2;                                                                  // a bigger, heavier sphere
+        const pulse = 1 + .04 * Math.sin(t / 95) + .02 * Math.sin(t / 37);
+        lens(rp, t, alpha);
+        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha;
+        const bloom = g.createRadialGradient(cx, cy, rp * .7, cx, cy, rp * 3.2 * pulse);  // wide violet bloom
+        bloom.addColorStop(0, 'rgba(200,110,255,.55)'); bloom.addColorStop(.25, 'rgba(160,60,240,.25)'); bloom.addColorStop(.6, 'rgba(110,30,200,.08)'); bloom.addColorStop(1, 'rgba(90,20,180,0)');
+        g.fillStyle = bloom; g.beginPath(); g.arc(cx, cy, rp * 3.2 * pulse, 0, 7); g.fill();
+        g.lineCap = 'round';                                                        // corona: flickering flares licking off the surface
+        for (const f of flares) {
+          const life = .5 + .5 * Math.sin(t / 160 * f.sp + f.ph), L = rp * f.len * (.4 + .9 * life), a0 = f.a + t / 2400;
+          const x0 = cx + Math.cos(a0) * rp * .96, y0 = cy + Math.sin(a0) * rp * .96, a1 = a0 + f.bend * life;
+          const x1 = cx + Math.cos(a1) * (rp + L), y1 = cy + Math.sin(a1) * (rp + L);
+          const gr = g.createLinearGradient(x0, y0, x1, y1);
+          gr.addColorStop(0, `rgba(255,220,255,${.45 * life})`); gr.addColorStop(.4, `rgba(220,120,255,${.22 * life})`); gr.addColorStop(1, 'rgba(160,80,255,0)');
+          g.strokeStyle = gr; g.lineWidth = f.w * (.6 + .6 * life);
+          g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(cx + Math.cos(a0 + f.bend * .5) * (rp + L * .6), cy + Math.sin(a0 + f.bend * .5) * (rp + L * .6), x1, y1); g.stroke();
         }
-        g.globalAlpha = alpha; g.globalCompositeOperation = 'lighter';                          // white-hot core
-        const core = g.createRadialGradient(cx, cy, 0, cx, cy, rp * .48);
-        core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(.3, 'rgba(255,240,255,.8)'); core.addColorStop(1, 'rgba(240,200,255,0)');
-        g.fillStyle = core; g.beginPath(); g.arc(cx, cy, rp * .48, 0, 7); g.fill();
-        for (const p of glitter) {                                                      // glittering specks swirling inside
-          const r = p.d * rp * .9, ang = p.a + t / 2000 * p.w;
-          g.fillStyle = `rgba(255,${200 + p.c},255,${(.45 + .55 * Math.sin(t / 110 + p.p)) * .9 * alpha})`;
+        g.restore();
+        // the sphere itself
+        g.save(); g.globalAlpha = alpha; g.beginPath(); g.arc(cx, cy, rp, 0, 7); g.clip();
+        const S = rp * 2;
+        g.drawImage(orbBase(t * .05), cx - rp, cy - rp, S, S);
+        g.globalCompositeOperation = 'lighter';
+        g.translate(cx, cy); g.rotate(-.55); g.globalAlpha = alpha * .9;              // veins turn the other way on a tilted axis
+        g.drawImage(orbVeins(-t * .09), -rp, -rp, S, S);
+        g.rotate(1.25); g.globalAlpha = alpha * .45; g.drawImage(orbVeins(t * .13 + OD * .7), -rp, -rp, S, S);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = alpha;
+        g.globalCompositeOperation = 'source-over';
+        const limb = g.createRadialGradient(cx - rp * .25, cy - rp * .3, rp * .1, cx, cy, rp);   // depth: darker toward the limb
+        limb.addColorStop(0, 'rgba(255,230,255,.12)'); limb.addColorStop(.55, 'rgba(30,0,60,0)'); limb.addColorStop(.85, 'rgba(25,0,55,.35)'); limb.addColorStop(1, 'rgba(10,0,30,.55)');
+        g.fillStyle = limb; g.fillRect(cx - rp, cy - rp, S, S);
+        g.globalCompositeOperation = 'lighter';
+        const fres = g.createRadialGradient(cx, cy, rp * .78, cx, cy, rp);           // fresnel glow hugging the edge
+        fres.addColorStop(0, 'rgba(170,120,255,0)'); fres.addColorStop(.75, 'rgba(190,140,255,.35)'); fres.addColorStop(.95, 'rgba(235,210,255,.75)'); fres.addColorStop(1, 'rgba(255,255,255,.4)');
+        g.fillStyle = fres; g.fillRect(cx - rp, cy - rp, S, S);
+        const cr = rp * .42 * pulse, core = g.createRadialGradient(cx, cy, 0, cx, cy, cr);   // white-hot heart
+        core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(.25, 'rgba(255,235,255,.85)'); core.addColorStop(.6, 'rgba(240,150,255,.3)'); core.addColorStop(1, 'rgba(200,100,255,0)');
+        g.fillStyle = core; g.beginPath(); g.arc(cx, cy, cr, 0, 7); g.fill();
+        for (const p of glitter) {                                                      // glitter swirling inside
+          const r = p.d * rp * .92, ang = p.a + t / 1600 * p.w;
+          g.fillStyle = `rgba(255,${200 + p.c},255,${(.4 + .6 * Math.sin(t / 110 + p.p)) * .85 * alpha})`;
           g.fillRect(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, p.s, p.s);
         }
-        g.globalCompositeOperation = 'source-over';
-        g.strokeStyle = `rgba(110,125,255,${.75 * alpha})`; g.lineWidth = Math.max(1.5, rp * .035);   // blue-violet rim
-        g.shadowColor = '#6F7BFF'; g.shadowBlur = 16; g.beginPath(); g.arc(cx, cy, rp * .97, 0, 7); g.stroke(); g.shadowBlur = 0;
-        g.globalCompositeOperation = 'lighter';
+        g.restore();
+        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha;
         if (t - lastBolt > 140) {                                                               // a couple of fine forks
           lastBolt = t; bolts = Array.from({ length: 2 }, () => {
             const a = rnd(0, 6.283), r0 = rp * rnd(.05, .2), r1 = rp * rnd(.75, .98);
@@ -798,7 +867,7 @@
           g.strokeStyle = col; g.lineWidth = w; g.shadowColor = '#E8C8FF'; g.shadowBlur = blur;
           g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
         }
-        g.shadowBlur = 0; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+        g.shadowBlur = 0; g.restore(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       };
 
       // ---- Destroying the page ----
@@ -873,15 +942,17 @@
             filt = `brightness(${1 - .5 * f}) sepia(${.7 * f}) contrast(${1 + .2 * f})`; op = String(1 - .25 * f);
           }
           [mx2, my2] = keepIn(p, mx2, my2);
+          p.hd = d; p.healed = false;
           const el = p.el, tf = `translate(${mx2}px, ${my2}px)` + extra;
           el.style.transition = `transform ${rnd(.35, .6)}s cubic-bezier(.12,.9,.25,1), filter .35s, opacity .4s`;
           requestAnimationFrame(() => { if (cut) return; el.style.transform = tf; el.style.filter = filt; el.style.opacity = op; });
-          hit.push(el);
+          hit.push(p);
         }
         return {
-          heal() {                                                                  // rebuild: every piece flies home (hidden behind the void)
-            pieces.forEach(({ el }) => { el.style.transition = `transform ${rnd(.8, 1.2)}s cubic-bezier(.5,0,.2,1), filter 1s, opacity .8s`;
-                                         el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; });
+          heal(r) {                                                                 // pieces the closing hole has uncovered fly home; the rest wait under it
+            for (const p of hit) { if (p.healed || p.hd < r) continue; p.healed = true; const el = p.el;
+              el.style.transition = `transform ${rnd(.45, .7)}s cubic-bezier(.2,.8,.25,1), filter .5s, opacity .35s`;
+              el.style.transform = ''; el.style.filter = ''; el.style.opacity = ''; }
           },
           finish() {                                                                // put the original markup and styles back exactly
             pieces.forEach(p => putBack(p.el));
@@ -929,16 +1000,16 @@
         const dust = Array.from({ length: 260 }, () => { const a = rnd(0, 6.283), d = Math.pow(Math.random(), .6) * span;
           return { x: scx + Math.cos(a) * d, y: scy + Math.sin(a) * d, vx: Math.cos(a) * rnd(.004, .02), vy: Math.sin(a) * rnd(.004, .02) - .006, s: rnd(1, 2.4), p: rnd(0, 6.283), c: rnd(0, 55) }; });
         const DUST_END = 4200;
-        let last = performance.now(), rebuilt = false, finished = false; const t0 = last;
-        const REBUILD = 1200, HEAL = 5000, HEAL_LEN = 1400;   // rebuild once the screen is black; close the hole at 5 s
+        let last = performance.now(), finished = false; const t0 = last;
+        const HEAL = 5000, HEAL_LEN = 1400, SETTLE = 800;     // close the hole at 5 s; the page regrows behind its edge
         (function tick(now) {
           const v = now - t0, dt = Math.min(50, now - last); last = now;
           if (cut) {                                                                // resized: put the page back now and fade the hole away
             restoreAll(); fade(wrap, 1, 0, 250).then(() => { wrap.remove(); tidy(); }); setTimeout(tidy, 400); return;
           }
           const q = v < HEAL ? 0 : Math.min(1, (v - HEAL) / HEAL_LEN), k = 1 - q * q * (3 - 2 * q);   // k: 1 → 0 as it heals
-          if (v >= REBUILD && !rebuilt) { rebuilt = true; page.heal(); }                 // the page rebuilds behind the void
-          if (v >= REBUILD + 1400 && !finished) { finished = true; page.finish(); tidy(); }
+          if (v >= HEAL) page.heal(HOLE * k);                                          // the page grows back as the edge passes it
+          if (v >= HEAL + HEAL_LEN + SETTLE && !finished) { finished = true; page.finish(); tidy(); }
           if (q > 0) { f.clearRect(0, 0, cw, CH); if (k > 0) drawHole(f, mx, my, HOLE * k, 1); }   // the hole stays solid all the way closed
           sm.clearRect(0, 0, cw, H);
           const thin = Math.max(0, Math.min(1, (DUST_END - v) / 1200));              // the glitter thins out before the hole closes
@@ -949,7 +1020,7 @@
             sm.restore();
           }
           sm.globalAlpha = 1;
-          if (q < 1 || v < DUST_END) requestAnimationFrame(tick);
+          if (!finished || v < DUST_END) requestAnimationFrame(tick);
           else {                                                                    // restore, keep tidying for a few frames, then remove the hole
             let n = 0;
             (function settle() { tidy(); if (++n < 8) requestAnimationFrame(settle); else { wrap.remove(); tidy(); setTimeout(tidy, 200); } })();
@@ -1013,16 +1084,21 @@
             const f = Math.min(1, (t - tForm) / T.form);
             let rp = R * 1.2 * (1 + .03 * Math.sin(t / 110)) * (.35 + .65 * ease(f));
             const k = Math.max(0, (t - (tBoom - 650)) / 650);                         // space twists into a vortex before it goes
-            if (k > 0) {
+            if (k > 0) {                                                            // space winds in around it before it fires
               rp *= 1 - .16 * Math.sin(k * Math.PI);
-              g.save(); g.lineCap = 'round';
-              for (let i = 0; i < 7; i++) {
-                const base = i / 7 * 6.283 + t / (260 - 120 * k);
+              g.save();
+              const pull = g.createRadialGradient(cx, cy, rp, cx, cy, Math.max(W, H) * .8);      // darkness drawn toward the sphere
+              pull.addColorStop(0, `rgba(0,0,8,${.5 * k})`); pull.addColorStop(1, 'rgba(0,0,8,0)');
+              g.fillStyle = pull; g.fillRect(0, 0, W, H);
+              g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+              for (let i = 0; i < 22; i++) {                                         // thin luminous streams spiralling inward
+                const base = i / 22 * 6.283 + t / (320 - 160 * k), reach = Math.max(W, H) * (.35 + .35 * ((i * 7) % 5) / 4);
                 g.beginPath();
-                for (let st = 0; st <= 40; st++) { const fr = st / 40, r = rp * 1.1 + fr * Math.max(W, H) * .7, ang = base + fr * (3 + 2 * k);
+                for (let st = 0; st <= 36; st++) { const fr = st / 36, r = rp * 1.25 + fr * reach, ang = base + fr * (2.4 + 2.2 * k);
                   st ? g.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r) : g.moveTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); }
-                g.strokeStyle = `rgba(0,0,6,${.6 * k})`; g.lineWidth = 34; g.stroke();
-                g.strokeStyle = `rgba(190,150,255,${.55 * k})`; g.lineWidth = 2; g.stroke();
+                const sg = g.createRadialGradient(cx, cy, rp, cx, cy, rp * 1.25 + reach);
+                sg.addColorStop(0, `rgba(240,200,255,${.6 * k})`); sg.addColorStop(.4, `rgba(170,110,255,${.3 * k})`); sg.addColorStop(1, 'rgba(120,70,255,0)');
+                g.strokeStyle = sg; g.lineWidth = i % 3 ? 1.2 : 2.4; g.stroke();
               }
               g.restore();
             }
