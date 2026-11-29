@@ -587,7 +587,8 @@
       await fade(cap, 1, 0, 500); cap.remove();
     }
 
-    // 虚式「茈」 · Hollow Purple: a red and a blue planet collide into a crackling purple sphere
+    // 虚式「茈」 · Hollow Purple: a red and a blue planet, each turning on a north–south axis
+    // toward the other, collide and become a glowing purple sphere
     async function hollowPurple() {
       const L = layer('hp'), c = document.createElement('canvas'); L.append(c);
       const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
@@ -596,94 +597,134 @@
       const R = Math.max(60, Math.min(150, Math.min(W, H) * .17)), cx = W / 2, cy = H / 2;
       const rnd = (a, b) => a + Math.random() * (b - a);
 
-      // Bake a textured planet once: marbled surface, dark smeared bands, glowing rim
-      const planet = (base, light, dark, glow) => {
-        const s = document.createElement('canvas'), S = Math.ceil(R * 2 * dpr); s.width = s.height = S;
-        const x = s.getContext('2d'); x.scale(dpr, dpr);
-        x.save(); x.beginPath(); x.arc(R, R, R, 0, 7); x.clip();
-        const body = x.createRadialGradient(R * .7, R * .7, R * .1, R, R, R);
-        body.addColorStop(0, light); body.addColorStop(.55, base); body.addColorStop(1, dark);
-        x.fillStyle = body; x.fillRect(0, 0, R * 2, R * 2);
-        x.filter = `blur(${R * .035}px)`;        // cloudy, mottled surface
-        for (let i = 0; i < 340; i++) {
-          const r = rnd(R * .03, R * .2), a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * R;
-          x.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${rnd(.15, .45)})` : light.replace('1)', `${rnd(.15, .5)})`);
-          x.beginPath(); x.ellipse(R + Math.cos(a) * d, R + Math.sin(a) * d, r * rnd(1, 2.6), r, rnd(-.3, .3), 0, 7); x.fill();
+      // A planet whose surface turns like a globe: a seamless map is wrapped onto a sphere
+      // with a lookup table, then scrolled east or west each frame.
+      const globe = (base, light, glow) => {
+        const D = Math.min(360, Math.round(R * 2 * dpr)), TW = D * 2, TH = D;
+        const map = document.createElement('canvas'); map.width = TW; map.height = TH;
+        const m = map.getContext('2d');
+        m.fillStyle = base; m.fillRect(0, 0, TW, TH);
+        const wrap = (fn, x) => { for (const o of [-TW, 0, TW]) fn(x + o); };
+        m.filter = `blur(${D * .012}px)`;                       // cloudy, mottled surface
+        for (let i = 0; i < 420; i++) {
+          const x = rnd(0, TW), y = rnd(0, TH), r = rnd(D * .015, D * .09), w = r * rnd(1.5, 4);
+          m.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${rnd(.2, .5)})` : light.replace('1)', `${rnd(.2, .55)})`);
+          wrap(ox => { m.beginPath(); m.ellipse(ox, y, w, r, 0, 0, 7); m.fill(); }, x);
         }
-        x.filter = `blur(${R * .05}px)`;          // dark horizontal streaks, like motion through space
-        for (let i = 0; i < 5; i++) {
-          x.fillStyle = `rgba(0,0,0,${rnd(.45, .7)})`;
-          x.beginPath(); x.ellipse(R + rnd(-R * .3, R * .3), R * rnd(.3, 1.7), R * rnd(1.3, 1.8), R * rnd(.08, .16), rnd(-.12, .05), 0, 7); x.fill();
+        m.filter = `blur(${D * .02}px)`;                        // dark bands running east–west
+        for (let i = 0; i < 7; i++) {
+          const y = rnd(.12, .88) * TH, h = rnd(.025, .07) * TH, x = rnd(0, TW), len = rnd(.4, 1) * TW;
+          m.fillStyle = `rgba(0,0,0,${rnd(.45, .75)})`;
+          wrap(ox => { m.beginPath(); m.ellipse(ox, y, len / 2, h, 0, 0, 7); m.fill(); }, x);
         }
-        x.filter = 'none';
-        for (let i = 0; i < 1600; i++) {          // fine grain
-          const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * R;
-          x.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${rnd(.15, .4)})` : light.replace('1)', `${rnd(.2, .6)})`);
-          x.fillRect(R + Math.cos(a) * d, R + Math.sin(a) * d, rnd(.5, 1.6), rnd(.5, 1.6));
+        m.filter = 'none';
+        for (let i = 0; i < 6000; i++) {                       // fine grain
+          m.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${rnd(.15, .4)})` : light.replace('1)', `${rnd(.2, .6)})`);
+          m.fillRect(rnd(0, TW), rnd(0, TH), rnd(.6, 1.8), rnd(.6, 1.8));
         }
-        const rim = x.createRadialGradient(R, R, R * .7, R, R, R);   // soft light around the edge
-        rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, glow.replace('.8)', '.55)'));
-        x.fillStyle = rim; x.fillRect(0, 0, R * 2, R * 2);
-        x.restore();
-        return s;
+        const tex = new Uint32Array(m.getImageData(0, 0, TW, TH).data.buffer);
+        // Lookup: which map pixel shows at each pixel of the disc (half the globe is visible)
+        const pix = [], col = [], row = [];
+        for (let py = 0; py < D; py++) for (let px = 0; px < D; px++) {
+          const dx = (px + .5) / D * 2 - 1, dy = (py + .5) / D * 2 - 1;
+          if (dx * dx + dy * dy > 1) continue;
+          const w = Math.sqrt(1 - dy * dy) || 1e-6;
+          pix.push(py * D + px);
+          col.push(Math.floor((Math.asin(Math.max(-1, Math.min(1, dx / w))) / Math.PI + .5) * TW / 2));
+          row.push(Math.min(TH - 1, Math.floor((Math.asin(dy) / Math.PI + .5) * TH)) * TW);
+        }
+        const out = document.createElement('canvas'); out.width = out.height = D;
+        const o = out.getContext('2d'), img = o.createImageData(D, D), dst = new Uint32Array(img.data.buffer);
+        const shade = o.createRadialGradient(D * .4, D * .38, D * .05, D / 2, D / 2, D / 2);   // light and edge shadow
+        shade.addColorStop(0, 'rgba(255,255,255,.12)'); shade.addColorStop(.6, 'rgba(0,0,0,0)'); shade.addColorStop(1, 'rgba(0,0,0,.5)');
+        const rim = o.createRadialGradient(D / 2, D / 2, D * .36, D / 2, D / 2, D / 2);       // soft coloured rim light
+        rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, glow.replace('.8)', '.5)'));
+        return turn => {
+          const off = ((Math.round(turn) % TW) + TW) % TW;
+          for (let k = 0; k < pix.length; k++) { let u = col[k] + off; if (u >= TW) u -= TW; dst[pix[k]] = tex[row[k] + u]; }
+          o.putImageData(img, 0, 0);
+          o.globalCompositeOperation = 'source-atop';
+          o.fillStyle = shade; o.fillRect(0, 0, D, D); o.fillStyle = rim; o.fillRect(0, 0, D, D);
+          o.globalCompositeOperation = 'source-over';
+          return out;
+        };
       };
-      const red  = planet('rgba(200,16,32,1)', 'rgba(255,90,90,1)', 'rgba(70,0,10,1)', 'rgba(255,40,60,.8)');
-      const blue = planet('rgba(30,120,230,1)', 'rgba(110,220,255,1)', 'rgba(5,30,80,1)', 'rgba(60,170,255,.8)');
+      const RED = 'rgba(255,40,60,.8)', BLUE = 'rgba(60,170,255,.8)';
+      const red = globe('rgb(190,18,34)', 'rgba(255,95,95,1)', RED), blue = globe('rgb(28,112,220)', 'rgba(120,225,255,1)', BLUE);
 
-      const drawPlanet = (img, x, y, dir, spin, glow) => {
-        // trailing smear behind the planet
-        const tail = g.createLinearGradient(x - dir * R * 3.2, 0, x, 0);
-        tail.addColorStop(0, 'rgba(0,0,0,0)'); tail.addColorStop(1, glow.replace('.8)', '.35)'));
+      const drawPlanet = (img, x, y, dir, glow) => {
+        const tail = g.createLinearGradient(x - dir * R * 3.2, 0, x, 0);      // trailing smear
+        tail.addColorStop(0, 'rgba(0,0,0,0)'); tail.addColorStop(1, glow.replace('.8)', '.3)'));
         g.fillStyle = tail;
         for (const [oy, h] of [[-.45, .22], [0, .3], [.45, .2]]) g.fillRect(Math.min(x, x - dir * R * 3.2), y + R * oy - R * h / 2, R * 3.2, R * h);
-        for (let i = 4; i >= 1; i--) {             // ghost copies for motion blur
-          g.globalAlpha = .12 * (1 - i / 5);
-          g.drawImage(img, x - dir * i * R * .22 - R, y - R, R * 2, R * 2);
-        }
-        g.globalAlpha = 1; g.save(); g.translate(x, y); g.rotate(spin);
-        g.shadowColor = glow; g.shadowBlur = R * .7;
-        g.drawImage(img, -R, -R, R * 2, R * 2); g.restore();
+        for (let i = 4; i >= 1; i--) { g.globalAlpha = .1 * (1 - i / 5); g.drawImage(img, x - dir * i * R * .22 - R, y - R, R * 2, R * 2); }
+        g.globalAlpha = 1; g.save(); g.shadowColor = glow; g.shadowBlur = R * .7;
+        g.drawImage(img, x - R, y - R, R * 2, R * 2); g.restore();
       };
 
-      // Jagged lightning by midpoint displacement
-      const bolt = (x1, y1, x2, y2, d) => {
-        if (d < 4) return [[x1, y1], [x2, y2]];
-        const mx = (x1 + x2) / 2 + rnd(-d, d), my = (y1 + y2) / 2 + rnd(-d, d);
-        return bolt(x1, y1, mx, my, d / 2).concat(bolt(mx, my, x2, y2, d / 2).slice(1));
+      // Purple sphere: two layers of soft plasma swirling in opposite directions over a hot core
+      const P = Math.min(440, Math.round(R * 2.6 * dpr));
+      const plasma = (n, soft) => {
+        const p = document.createElement('canvas'); p.width = p.height = P;
+        const x = p.getContext('2d'), h = P / 2;
+        x.filter = `blur(${P * (soft ? .03 : .018)}px)`;
+        for (let i = 0; i < n; i++) {
+          const a = rnd(0, 6.283), d = h * Math.sqrt(rnd(.08, .8)), r = rnd(P * .03, P * .09);
+          x.fillStyle = Math.random() < .45 ? `rgba(${rnd(225, 250)},${rnd(150, 200)},255,${rnd(.12, .3)})` : `rgba(${rnd(95, 140)},${rnd(15, 40)},${rnd(190, 235)},${rnd(.3, .55)})`;
+          x.save(); x.translate(h + Math.cos(a) * d, h + Math.sin(a) * d); x.rotate(a + Math.PI / 2);   // stretched along the swirl
+          x.beginPath(); x.ellipse(0, 0, r * rnd(2, 4), r, 0, 0, 7); x.fill(); x.restore();
+        }
+        x.filter = 'none'; x.globalCompositeOperation = 'destination-in';                  // feather the edge
+        const edge = x.createRadialGradient(h, h, h * .55, h, h, h * .95);
+        edge.addColorStop(0, '#000'); edge.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = edge; x.fillRect(0, 0, P, P);
+        return p;
       };
-      let bolts = [], lastBolt = 0;
+      const swirlA = plasma(70, false), swirlB = plasma(50, true);
+      const bolt = (x1, y1, x2, y2, d) => {
+        if (Math.hypot(x2 - x1, y2 - y1) < 6) return [[x1, y1], [x2, y2]];
+        const mx = (x1 + x2) / 2 + rnd(-d, d), my = (y1 + y2) / 2 + rnd(-d, d);
+        return bolt(x1, y1, mx, my, d * .55).concat(bolt(mx, my, x2, y2, d * .55).slice(1));
+      };
+      let bolts = [], lastBolt = -1e9;
       const drawPurple = (rp, t, alpha) => {
         g.globalAlpha = alpha;
-        const haze = g.createRadialGradient(cx, cy, rp * .4, cx, cy, rp * 1.9);   // soft violet haze
-        haze.addColorStop(0, 'rgba(190,110,255,.55)'); haze.addColorStop(.5, 'rgba(160,70,240,.22)'); haze.addColorStop(1, 'rgba(160,70,240,0)');
-        g.fillStyle = haze; g.beginPath(); g.arc(cx, cy, rp * 1.9, 0, 7); g.fill();
-        const core = g.createRadialGradient(cx - rp * .1, cy - rp * .12, 0, cx, cy, rp);   // white-hot core
-        core.addColorStop(0, '#fff'); core.addColorStop(.18, '#F6E2FF'); core.addColorStop(.45, '#C37BFF');
-        core.addColorStop(.78, '#8A2BE2'); core.addColorStop(1, 'rgba(110,30,190,.15)');
-        g.fillStyle = core; g.beginPath(); g.arc(cx, cy, rp, 0, 7); g.fill();
-        g.save(); g.translate(cx, cy); g.rotate(t / 600); g.filter = `blur(${rp * .02}px)`; // swirling inner currents
-        for (let i = 0; i < 5; i++) {
-          g.strokeStyle = `rgba(255,${200 + i * 10},255,${.18 + i * .04})`; g.lineWidth = rp * (.03 + i * .01);
-          g.beginPath(); g.ellipse(0, 0, rp * (.55 + i * .08), rp * (.35 + i * .06), i * 1.2, i, i + 2.4); g.stroke();
+        const haze = g.createRadialGradient(cx, cy, rp * .6, cx, cy, rp * 2.1);             // lavender glow around it
+        haze.addColorStop(0, 'rgba(225,180,255,.75)'); haze.addColorStop(.35, 'rgba(185,110,250,.35)'); haze.addColorStop(1, 'rgba(160,70,240,0)');
+        g.fillStyle = haze; g.beginPath(); g.arc(cx, cy, rp * 2.1, 0, 7); g.fill();
+        const body = g.createRadialGradient(cx, cy, 0, cx, cy, rp);                            // purple body with a deeper band
+        body.addColorStop(0, '#F3D6FF'); body.addColorStop(.32, '#C263FF'); body.addColorStop(.6, '#7A1FD0');
+        body.addColorStop(.8, '#9A3BEE'); body.addColorStop(.92, 'rgba(185,110,255,.55)'); body.addColorStop(1, 'rgba(200,140,255,0)');
+        g.fillStyle = body; g.beginPath(); g.arc(cx, cy, rp, 0, 7); g.fill();
+        const S = rp * 2 / .92;
+        for (const [img, spin, a, mode] of [[swirlB, -t / 1100, .8, 'source-over'], [swirlA, t / 1500, .7, 'screen']]) {
+          g.save(); g.globalAlpha = alpha * a; g.globalCompositeOperation = mode;
+          g.translate(cx, cy); g.rotate(spin); g.drawImage(img, -S / 2, -S / 2, S, S); g.restore();
         }
-        g.filter = 'none'; g.restore();
-        if (t - lastBolt > 70) {                                                     // re-strike lightning
-          lastBolt = t; bolts = Array.from({ length: 3 }, () => {
-            const a = rnd(0, 6.283), b = a + rnd(1.2, 3);
-            return bolt(cx + Math.cos(a) * rp * rnd(.1, .5), cy + Math.sin(a) * rp * rnd(.1, .5), cx + Math.cos(b) * rp * rnd(.75, 1.05), cy + Math.sin(b) * rp * rnd(.75, 1.05), rp * .35);
-          });
+        g.globalAlpha = alpha; g.globalCompositeOperation = 'lighter';                          // white-hot core
+        const core = g.createRadialGradient(cx, cy, 0, cx, cy, rp * .48);
+        core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(.3, 'rgba(255,240,255,.8)'); core.addColorStop(1, 'rgba(240,200,255,0)');
+        g.fillStyle = core; g.beginPath(); g.arc(cx, cy, rp * .48, 0, 7); g.fill();
+        if (t - lastBolt > 140) {                                                               // a couple of fine forks
+          lastBolt = t; bolts = Array.from({ length: 2 }, () => {
+            const a = rnd(0, 6.283), r0 = rp * rnd(.05, .2), r1 = rp * rnd(.75, .98);
+            const main = bolt(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a + rnd(-.5, .5)) * r1, cy + Math.sin(a + rnd(-.5, .5)) * r1, rp * .1);
+            const [bx, by] = main[Math.floor(main.length * rnd(.35, .6))], b2 = a + rnd(-.9, .9);
+            return [main, bolt(bx, by, bx + Math.cos(b2) * rp * .3, by + Math.sin(b2) * rp * .3, rp * .06)];
+          }).flat();
         }
-        g.lineJoin = 'round';
-        for (const pts of bolts) for (const [w, col, blur] of [[4, 'rgba(200,120,255,.5)', 14], [1.6, '#fff', 6]]) {
-          g.strokeStyle = col; g.lineWidth = w; g.shadowColor = '#D9A6FF'; g.shadowBlur = blur;
+        const fade = 1 - Math.min(1, (t - lastBolt) / 140) * .6;
+        g.lineJoin = g.lineCap = 'round';
+        for (const pts of bolts) for (const [w, col, blur] of [[3, `rgba(235,200,255,${.45 * fade})`, 10], [1.1, `rgba(255,255,255,${.95 * fade})`, 4]]) {
+          g.strokeStyle = col; g.lineWidth = w; g.shadowColor = '#E8C8FF'; g.shadowBlur = blur;
           g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
         }
-        g.shadowBlur = 0; g.globalAlpha = 1;
+        g.shadowBlur = 0; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       };
 
       const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
       const T = { travel: 1150, flash: 220, hold: 1300, out: 800 };
-      const total = T.travel + T.flash + T.hold + T.out;
+      const total = T.travel + T.flash + T.hold + T.out, turnSpeed = Math.min(360, Math.round(R * 2 * dpr)) * 2 / 1800;
       await new Promise(done => {
         const t0 = performance.now();
         (function frame(now) {
@@ -692,18 +733,15 @@
           g.fillStyle = `rgba(5,3,14,${.88 * bg})`; g.fillRect(0, 0, W, H);
           if (t < T.travel) {
             const p = ease(t / T.travel), dx = (W / 2 + R * 2) * (1 - p);
-            drawPlanet(red,  cx - dx - R * .55 * p, cy, 1,  t / 900, 'rgba(255,40,60,.8)');
-            drawPlanet(blue, cx + dx + R * .55 * p, cy, -1, -t / 900, 'rgba(60,170,255,.8)');
+            drawPlanet(red(-t * turnSpeed), cx - dx - R * .55 * p, cy, 1, RED);    // surface rolls right, toward blue
+            drawPlanet(blue(t * turnSpeed), cx + dx + R * .55 * p, cy, -1, BLUE);   // surface rolls left, toward red
           } else {
             const u = t - T.travel;
-            let rp = R * 1.2 * (1 + .04 * Math.sin(t / 90)), alpha = 1;
+            let rp = R * 1.2 * (1 + .03 * Math.sin(t / 110)), alpha = 1;
             if (u < T.flash) rp *= .5 + .5 * (u / T.flash);
             if (t > total - T.out) { const q = (t - (total - T.out)) / T.out; rp *= 1 + 12 * q * q; alpha = 1 - q; }
             drawPurple(rp, t, alpha);
-            if (u < T.flash * 1.5) {                                                   // collision flash
-              const f = 1 - u / (T.flash * 1.5);
-              g.fillStyle = `rgba(255,240,255,${.85 * f})`; g.fillRect(0, 0, W, H);
-            }
+            if (u < T.flash * 1.5) { g.fillStyle = `rgba(255,240,255,${.85 * (1 - u / (T.flash * 1.5))})`; g.fillRect(0, 0, W, H); }
           }
           t < total ? requestAnimationFrame(frame) : done();
         })(t0);
