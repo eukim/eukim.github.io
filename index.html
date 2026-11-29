@@ -722,28 +722,105 @@
         g.shadowBlur = 0; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       };
 
+      // The crater the sphere leaves behind: scorched ground, cracks, a raised lip
+      const CR = R * 1.25, CS = Math.ceil(CR * 3 * dpr);
+      const crater = document.createElement('canvas'); crater.width = crater.height = CS;
+      (() => {
+        const x = crater.getContext('2d'), h = CS / 2, k = dpr; x.scale(k, k); const m = CS / 2 / k;
+        const scorch = x.createRadialGradient(m, m, 0, m, m, CR * 1.45);
+        scorch.addColorStop(0, 'rgba(4,2,6,1)'); scorch.addColorStop(.24, 'rgba(10,6,10,.98)'); scorch.addColorStop(.32, 'rgba(28,18,24,.9)');
+        scorch.addColorStop(.55, 'rgba(45,32,38,.55)'); scorch.addColorStop(.8, 'rgba(55,42,48,.2)'); scorch.addColorStop(1, 'rgba(60,45,50,0)');
+        x.fillStyle = scorch; x.beginPath(); x.arc(m, m, CR * 1.45, 0, 7); x.fill();
+        x.filter = `blur(${CR * .04}px)`;                                   // uneven burn marks
+        for (let i = 0; i < 70; i++) {
+          const a = rnd(0, 6.283), d = CR * rnd(.3, 1.2), r = CR * rnd(.05, .18);
+          x.fillStyle = `rgba(${rnd(15, 40)},${rnd(8, 22)},${rnd(14, 30)},${rnd(.15, .4)})`;
+          x.beginPath(); x.ellipse(m + Math.cos(a) * d, m + Math.sin(a) * d, r * rnd(1, 2.2), r, a, 0, 7); x.fill();
+        }
+        x.filter = 'none';
+        x.strokeStyle = 'rgba(150,135,145,.35)'; x.lineWidth = CR * .05;      // raised lip around the hole
+        x.beginPath(); x.arc(m, m, CR * .42, 0, 7); x.stroke();
+        x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = CR * .03;
+        x.beginPath(); x.arc(m, m, CR * .37, 0, 7); x.stroke();
+        x.lineCap = 'round';                                                  // cracks radiating outward
+        for (let i = 0; i < 9; i++) {
+          let a = i / 9 * 6.283 + rnd(-.25, .25), r = CR * .42, px = m + Math.cos(a) * r, py = m + Math.sin(a) * r, w = rnd(3, 4.5);
+          const end = CR * rnd(.85, 1.4), dir = a;
+          while (r < end) {
+            a = dir + rnd(-.09, .09); r += rnd(5, 10); w *= .9;
+            const nx = m + Math.cos(a) * r, ny = m + Math.sin(a) * r;
+            x.strokeStyle = 'rgba(10,5,8,.9)'; x.lineWidth = Math.max(.6, w);
+            x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny;
+          }
+        }
+        for (let i = 0; i < 160; i++) {                                     // flung debris
+          const a = rnd(0, 6.283), d = CR * rnd(.5, 1.6);
+          x.fillStyle = `rgba(20,12,16,${rnd(.3, .8)})`; x.fillRect(m + Math.cos(a) * d, m + Math.sin(a) * d, rnd(1, 2.6), rnd(1, 2.6));
+        }
+      })();
+      const embers = Array.from({ length: 46 }, () => ({ a: rnd(0, 6.283), d: CR * rnd(.22, .5), s: rnd(1, 2.6), f: rnd(0, 6.283) }));
+      const smoke = [];
+      const shake = on => document.querySelectorAll('body > :not(.egg)').forEach(el => el.style.transform = on ? `translate(${rnd(-6, 6)}px, ${rnd(-6, 6)}px)` : '');
+
       const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      const T = { travel: 1150, flash: 220, hold: 1300, out: 800 };
-      const total = T.travel + T.flash + T.hold + T.out, turnSpeed = Math.min(360, Math.round(R * 2 * dpr)) * 2 / 1800;
+      const T = { travel: 1150, flash: 220, hold: 1100, shoot: 420, smoke: 4200 };
+      const tShoot = T.travel + T.flash + T.hold, tImpact = tShoot + T.shoot, total = tImpact + T.smoke;
+      const turnSpeed = Math.min(360, Math.round(R * 2 * dpr)) * 2 / 1800;
       await new Promise(done => {
-        const t0 = performance.now();
+        const t0 = performance.now(); let last = t0, puffClock = 0;
         (function frame(now) {
-          const t = now - t0; g.clearRect(0, 0, W, H);
-          const bg = t < 350 ? t / 350 : t > total - T.out ? Math.max(0, 1 - (t - (total - T.out)) / T.out) : 1;
+          const t = now - t0, dt = Math.min(50, now - last); last = now; g.clearRect(0, 0, W, H);
+          const bg = t < 350 ? t / 350 : t > tImpact ? Math.max(0, 1 - (t - tImpact) / 600) : 1;
           g.fillStyle = `rgba(5,3,14,${.88 * bg})`; g.fillRect(0, 0, W, H);
           if (t < T.travel) {
             const p = ease(t / T.travel), dx = (W / 2 + R * 2) * (1 - p);
             drawPlanet(red(-t * turnSpeed), cx - dx - R * .55 * p, cy, 1, RED);    // surface rolls right, toward blue
             drawPlanet(blue(t * turnSpeed), cx + dx + R * .55 * p, cy, -1, BLUE);   // surface rolls left, toward red
-          } else {
+          } else if (t < tImpact) {
             const u = t - T.travel;
-            let rp = R * 1.2 * (1 + .03 * Math.sin(t / 110)), alpha = 1;
+            let rp = R * 1.2 * (1 + .03 * Math.sin(t / 110));
             if (u < T.flash) rp *= .5 + .5 * (u / T.flash);
-            if (t > total - T.out) { const q = (t - (total - T.out)) / T.out; rp *= 1 + 12 * q * q; alpha = 1 - q; }
-            drawPurple(rp, t, alpha);
+            if (t > tShoot) {                                                       // fire into the page: shrink away fast
+              const q = (t - tShoot) / T.shoot;
+              rp *= 1 + .25 * Math.sin(Math.min(q * 3, 1) * Math.PI) - Math.pow(q, 2.2) * .95;
+              g.strokeStyle = `rgba(220,170,255,${.5 * q})`; g.lineWidth = 2;        // speed lines rushing inward
+              for (let i = 0; i < 28; i++) {
+                const a = i / 28 * 6.283 + t / 300, r1 = Math.max(W, H) * (.7 - q * .5), r2 = r1 * .55;
+                g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
+              }
+            }
+            drawPurple(Math.max(4, rp), t, 1);
             if (u < T.flash * 1.5) { g.fillStyle = `rgba(255,240,255,${.85 * (1 - u / (T.flash * 1.5))})`; g.fillRect(0, 0, W, H); }
+          } else {
+            const v = t - tImpact, fadeOut = v > T.smoke - 1400 ? 1 - (v - (T.smoke - 1400)) / 1400 : 1;
+            shake(v < 320);
+            g.globalAlpha = fadeOut; g.drawImage(crater, cx - CS / 2 / dpr, cy - CS / 2 / dpr, CS / dpr, CS / dpr);
+            for (const e of embers) {                                               // smouldering embers
+              const glow = Math.max(0, 1 - v / 3200) * (.55 + .45 * Math.sin(t / 90 + e.f));
+              g.fillStyle = `rgba(215,140,255,${glow * fadeOut})`; g.shadowColor = '#C77DFF'; g.shadowBlur = 8;
+              g.beginPath(); g.arc(cx + Math.cos(e.a) * e.d, cy + Math.sin(e.a) * e.d, e.s, 0, 7); g.fill();
+            }
+            g.shadowBlur = 0;
+            if (v < 2800) for (puffClock += dt; puffClock > 60; puffClock -= 60) smoke.push({   // smoke rising from the hole
+              x: cx + rnd(-CR * .3, CR * .3), y: cy + rnd(-CR * .15, CR * .15), r: rnd(CR * .1, CR * .2),
+              vx: rnd(-.012, .012), vy: rnd(-.09, -.05), age: 0, life: rnd(1500, 2400) });
+            for (let i = smoke.length - 1; i >= 0; i--) {
+              const p = smoke[i]; p.age += dt; if (p.age > p.life) { smoke.splice(i, 1); continue; }
+              p.x += p.vx * dt + Math.sin((p.age + i * 40) / 400) * .25; p.y += p.vy * dt; p.r += .025 * dt;
+              const life = p.age / p.life, a = .2 * Math.sin(life * Math.PI) * fadeOut;
+              const puff = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+              puff.addColorStop(0, `rgba(120,114,124,${a})`); puff.addColorStop(1, 'rgba(120,114,124,0)');
+              g.fillStyle = puff; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+            }
+            g.globalAlpha = 1;
+            if (v < 500) {                                                          // impact flash and shockwave
+              const q = v / 500;
+              g.fillStyle = `rgba(245,225,255,${.7 * (1 - q) * (1 - q)})`; g.fillRect(0, 0, W, H);
+              g.strokeStyle = `rgba(210,150,255,${1 - q})`; g.lineWidth = 6 * (1 - q) + 1;
+              g.beginPath(); g.arc(cx, cy, CR * .4 + q * Math.max(W, H) * .6, 0, 7); g.stroke();
+            }
           }
-          t < total ? requestAnimationFrame(frame) : done();
+          t < total ? requestAnimationFrame(frame) : (shake(false), done());
         })(t0);
       });
       L.remove();
