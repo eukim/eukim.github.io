@@ -694,14 +694,14 @@
       const RED = 'rgba(255,40,60,.8)', BLUE = 'rgba(60,170,255,.8)';
       const red = globe('rgb(190,18,34)', 'rgba(255,95,95,1)', RED), blue = globe('rgb(28,112,220)', 'rgba(120,225,255,1)', BLUE);
 
-      const drawPlanet = (img, x, y, dir, glow) => {
+      const drawPlanet = (img, x, y, dir, glow, a = 1, trail = 1) => {
         const tail = g.createLinearGradient(x - dir * R * 3.2, 0, x, 0);      // trailing smear
         tail.addColorStop(0, 'rgba(0,0,0,0)'); tail.addColorStop(1, glow.replace('.8)', '.3)'));
-        g.fillStyle = tail;
+        g.fillStyle = tail; g.globalAlpha = a * trail;
         for (const [oy, h] of [[-.45, .22], [0, .3], [.45, .2]]) g.fillRect(Math.min(x, x - dir * R * 3.2), y + R * oy - R * h / 2, R * 3.2, R * h);
-        for (let i = 4; i >= 1; i--) { g.globalAlpha = .1 * (1 - i / 5); g.drawImage(img, x - dir * i * R * .22 - R, y - R, R * 2, R * 2); }
-        g.globalAlpha = 1; g.save(); g.shadowColor = glow; g.shadowBlur = R * .7;
-        g.drawImage(img, x - R, y - R, R * 2, R * 2); g.restore();
+        for (let i = 4; i >= 1; i--) { g.globalAlpha = .1 * (1 - i / 5) * a * trail; g.drawImage(img, x - dir * i * R * .22 - R, y - R, R * 2, R * 2); }
+        g.globalAlpha = a; g.save(); g.shadowColor = glow; g.shadowBlur = R * .7;
+        g.drawImage(img, x - R, y - R, R * 2, R * 2); g.restore(); g.globalAlpha = 1;
       };
 
       // Purple sphere: two layers of soft plasma swirling in opposite directions over a hot core
@@ -729,7 +729,23 @@
         return bolt(x1, y1, mx, my, d * .55).concat(bolt(mx, my, x2, y2, d * .55).slice(1));
       };
       let bolts = [], lastBolt = -1e9;
+      // Glitter that lives inside the purple sphere, and a translucent purple bubble sprite
+      const glitter = Array.from({ length: 240 }, () => ({ a: rnd(0, 6.283), d: Math.sqrt(Math.random()), s: rnd(1, 2.4), p: rnd(0, 6.283), c: rnd(0, 55), w: rnd(.4, 1.4) * (Math.random() < .5 ? -1 : 1) }));
+      const bubble = document.createElement('canvas'); bubble.width = bubble.height = 128;
+      { const b = bubble.getContext('2d');
+        const body = b.createRadialGradient(52, 48, 4, 64, 64, 62);
+        body.addColorStop(0, 'rgba(225,190,255,.75)'); body.addColorStop(.55, 'rgba(160,100,235,.5)'); body.addColorStop(.92, 'rgba(120,70,210,.75)'); body.addColorStop(1, 'rgba(120,70,210,0)');
+        b.fillStyle = body; b.beginPath(); b.arc(64, 64, 62, 0, 7); b.fill();
+        b.fillStyle = 'rgba(255,255,255,.55)'; b.beginPath(); b.ellipse(46, 42, 13, 8, -.6, 0, 7); b.fill(); }
+      const ripples = (rp, t, alpha) => {                                           // space rippling around the sphere
+        for (let i = 0; i < 3; i++) {
+          const ph = (t / 1100 + i / 3) % 1;
+          g.strokeStyle = `rgba(190,160,255,${.32 * (1 - ph) * alpha})`; g.lineWidth = 2.2 * (1 - ph) + .5;
+          g.beginPath(); g.arc(cx, cy, rp * (1.15 + ph * 1.7), 0, 7); g.stroke();
+        }
+      };
       const drawPurple = (rp, t, alpha) => {
+        ripples(rp, t, alpha);
         g.globalAlpha = alpha;
         const haze = g.createRadialGradient(cx, cy, rp * .6, cx, cy, rp * 2.1);             // lavender glow around it
         haze.addColorStop(0, 'rgba(225,180,255,.75)'); haze.addColorStop(.35, 'rgba(185,110,250,.35)'); haze.addColorStop(1, 'rgba(160,70,240,0)');
@@ -747,6 +763,15 @@
         const core = g.createRadialGradient(cx, cy, 0, cx, cy, rp * .48);
         core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(.3, 'rgba(255,240,255,.8)'); core.addColorStop(1, 'rgba(240,200,255,0)');
         g.fillStyle = core; g.beginPath(); g.arc(cx, cy, rp * .48, 0, 7); g.fill();
+        for (const p of glitter) {                                                      // glittering specks swirling inside
+          const r = p.d * rp * .9, ang = p.a + t / 2000 * p.w;
+          g.fillStyle = `rgba(255,${200 + p.c},255,${(.45 + .55 * Math.sin(t / 110 + p.p)) * .9 * alpha})`;
+          g.fillRect(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, p.s, p.s);
+        }
+        g.globalCompositeOperation = 'source-over';
+        g.strokeStyle = `rgba(110,125,255,${.75 * alpha})`; g.lineWidth = Math.max(1.5, rp * .035);   // blue-violet rim
+        g.shadowColor = '#6F7BFF'; g.shadowBlur = 16; g.beginPath(); g.arc(cx, cy, rp * .97, 0, 7); g.stroke(); g.shadowBlur = 0;
+        g.globalCompositeOperation = 'lighter';
         if (t - lastBolt > 140) {                                                               // a couple of fine forks
           lastBolt = t; bolts = Array.from({ length: 2 }, () => {
             const a = rnd(0, 6.283), r0 = rp * rnd(.05, .2), r1 = rp * rnd(.75, .98);
@@ -884,13 +909,16 @@
           Object.assign(c.style, { position: 'absolute', left: '0', top: y + 'px', width: w + 'px', height: h + 'px' }); wrap.appendChild(c);
           const x = c.getContext('2d'); x.scale(cdpr, cdpr); return x; };
         const f = layer2(cw, CH, top0 - top);                                         // the hole (drawn once, redrawn only while closing)
-        const sm = layer2(cw, H, scrollY - top);                                      // smoke, only over the visible screen
+        const sm = layer2(cw, H, scrollY - top);                                      // drifting glitter and bubbles, over the visible screen
         const mx = cx - wrap.getBoundingClientRect().left, my = CH / 2;
         drawHole(f, mx, my, HOLE, 1);
-        const puff = document.createElement('canvas'); puff.width = puff.height = 128;   // one soft puff, reused for all smoke
-        { const p = puff.getContext('2d'), gr = p.createRadialGradient(64, 64, 0, 64, 64, 64);
-          gr.addColorStop(0, 'rgba(118,112,122,1)'); gr.addColorStop(1, 'rgba(118,112,122,0)'); p.fillStyle = gr; p.fillRect(0, 0, 128, 128); }
-        const smoke = []; let clock = 0, last = performance.now(), rebuilt = false, finished = false; const t0 = last;
+        const scx = cx, scy = H / 2, span = Math.hypot(W, H) * .55;                   // dust spreads on from where the burst left it
+        const dust = Array.from({ length: 420 }, () => { const a = rnd(0, 6.283), d = Math.pow(Math.random(), .6) * span;
+          return { x: scx + Math.cos(a) * d, y: scy + Math.sin(a) * d, vx: Math.cos(a) * rnd(.004, .02), vy: Math.sin(a) * rnd(.004, .02) - .006, s: rnd(1, 2.4), p: rnd(0, 6.283), c: rnd(0, 55) }; });
+        const floaters = Array.from({ length: 30 }, () => { const a = rnd(0, 6.283), d = rnd(.15, 1) * span * .9;
+          return { x: scx + Math.cos(a) * d, y: scy + Math.sin(a) * d, vx: rnd(-.012, .012), vy: rnd(-.03, -.008), r: rnd(8, 34), p: rnd(0, 6.283) }; });
+        const DUST_END = 4200;
+        let last = performance.now(), rebuilt = false, finished = false; const t0 = last;
         const REBUILD = 1200, HEAL = 5000, HEAL_LEN = 1400;   // rebuild once the screen is black; close the hole at 5 s
         (function tick(now) {
           const v = now - t0, dt = Math.min(50, now - last); last = now;
@@ -899,26 +927,29 @@
           if (v >= REBUILD + 1400 && !finished) { finished = true; page.finish(); tidy(); }
           if (q > 0) { f.clearRect(0, 0, cw, CH); if (k > 0) drawHole(f, mx, my, HOLE * k, 1); }   // the hole stays solid all the way closed
           sm.clearRect(0, 0, cw, H);
-          if (v < 3600) for (clock += dt; clock > 80; clock -= 80) smoke.push({       // smoke drifting up out of the void
-            x: rnd(cw * .05, cw * .95), y: rnd(H * .15, H * .95), r: rnd(60, 140),
-            vx: rnd(-.015, .015), vy: rnd(-.1, -.05), age: 0, life: rnd(1800, 2800) });
-          for (let i = smoke.length - 1; i >= 0; i--) {
-            const p = smoke[i]; p.age += dt; if (p.age > p.life) { smoke.splice(i, 1); continue; }
-            p.x += p.vx * dt + Math.sin((p.age + i * 40) / 400) * .3; p.y += p.vy * dt; p.r += .03 * dt;
-            sm.globalAlpha = .2 * Math.sin(p.age / p.life * Math.PI); sm.drawImage(puff, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+          const fade = Math.max(0, Math.min(1, (DUST_END - v) / 1200));              // the glitter thins out before the hole closes
+          if (fade > 0) {
+            sm.save(); sm.globalCompositeOperation = 'lighter';
+            for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt;
+              sm.fillStyle = `rgba(255,${200 + d.c},255,${(.4 + .6 * Math.sin(v / 120 + d.p)) * .85 * fade})`; sm.fillRect(d.x, d.y, d.s, d.s); }
+            sm.restore();
+            for (const b of floaters) { b.x += b.vx * dt; b.y += b.vy * dt;
+              const r = b.r * (1 + .04 * Math.sin(v / 300 + b.p));
+              sm.globalAlpha = .85 * fade; sm.drawImage(bubble, b.x - r, b.y - r, r * 2, r * 2); }
           }
           sm.globalAlpha = 1;
-          if (q < 1 || smoke.length) requestAnimationFrame(tick);
+          if (q < 1 || v < DUST_END) requestAnimationFrame(tick);
           else {                                                                    // restore, keep tidying for a few frames, then remove the hole
             let n = 0;
             (function settle() { tidy(); if (++n < 8) requestAnimationFrame(settle); else { wrap.remove(); tidy(); setTimeout(tidy, 200); } })();
           }
         })(last);
       };
-      const debris = Array.from({ length: 120 }, () => ({ a: rnd(0, 6.283), sp: rnd(.4, 1.5), s: rnd(4, 12), rot: rnd(0, 6.283), spin: rnd(-.02, .02) }));
+      const burst = Array.from({ length: 700 }, () => ({ a: rnd(0, 6.283), sp: Math.pow(Math.random(), .6), s: rnd(1, 2.6), p: rnd(0, 6.283), c: rnd(0, 55) }));
+      const pops = Array.from({ length: 34 }, () => ({ a: rnd(0, 6.283), sp: rnd(.25, 1), r: rnd(8, 34) }));
       const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      const T = { travel: 2600, flash: 220, hold: 900, boom: 900 };
-      const tBoom = T.travel + T.flash + T.hold, total = tBoom + T.boom;
+      const T = { travel: 2600, merge: 900, hold: 900, boom: 1000 };
+      const tMerge = T.travel, tHold = T.travel + T.merge, tBoom = tHold + T.hold, total = tBoom + T.boom;
       const turnSpeed = Math.min(360, Math.round(R * 2 * dpr)) * 2 / 1800;
       let planted = false;
       await new Promise(done => {
@@ -929,41 +960,65 @@
                      : t < tBoom + 250 ? .42 + .46 * Math.min(1, (t - T.travel) / 300)
                      : .88 * Math.max(0, 1 - (t - tBoom - 250) / 550);
           g.fillStyle = `rgba(5,3,14,${dark})`; g.fillRect(0, 0, W, H);
-          if (t < T.travel) {
+          if (t < tMerge) {
             const p = ease(t / T.travel), dx = (W / 2 + R * 2) * (1 - p);
             const redX = cx - dx - R * .55 * p, blueX = cx + dx + R * .55 * p;
             forces(blueX, cy, redX, cy);                                            // blue pulls the page in, red pushes it away
             drawPlanet(red(-t * turnSpeed), redX, cy, 1, RED);                      // surface rolls right, toward blue
             drawPlanet(blue(t * turnSpeed), blueX, cy, -1, BLUE);                   // surface rolls left, toward red
+          } else if (t < tHold) {                                                   // the two fuse: magenta blooms where they overlap
+            const m = ease((t - tMerge) / T.merge), off = R * .55 * (1 - m);
+            drawPlanet(red(-t * turnSpeed), cx - off, cy, 1, RED, 1 - m * m, 1 - m);
+            drawPlanet(blue(t * turnSpeed), cx + off, cy, -1, BLUE, 1 - m * m, 1 - m);
+            if (m > .35) drawPurple(R * 1.2 * (.75 + .25 * m), t, (m - .35) / .65);
+            g.save(); g.globalCompositeOperation = 'lighter';
+            const fuse = g.createRadialGradient(cx, cy, 0, cx, cy, R * (.6 + .8 * m));
+            const bloom = Math.sin(Math.min(1, m * 1.6) * Math.PI / 2);                     // magenta comes in as soon as they touch
+            fuse.addColorStop(0, `rgba(255,255,255,${.9 * m})`); fuse.addColorStop(.25, `rgba(255,70,210,${.9 * bloom})`);
+            fuse.addColorStop(.65, `rgba(160,60,255,${.55 * bloom})`); fuse.addColorStop(1, 'rgba(120,40,220,0)');
+            g.fillStyle = fuse; g.beginPath(); g.arc(cx, cy, R * (.6 + .8 * m), 0, 7); g.fill();
+            g.globalAlpha = .7 * Math.sin(m * Math.PI); g.translate(cx, cy); g.rotate(t / 500);       // red and blue swirling into each other
+            const S = R * 2.6; g.drawImage(swirlA, -S / 2, -S / 2, S, S);
+            g.restore();
           } else if (t < tBoom) {
-            const u = t - T.travel;
             let rp = R * 1.2 * (1 + .03 * Math.sin(t / 110));
-            if (u < T.flash) rp *= .5 + .5 * (u / T.flash);
-            if (t > tBoom - 350) rp *= 1 - .18 * Math.sin((t - tBoom + 350) / 350 * Math.PI);   // draws in before it blows
-            drawPurple(rp, t, 1);
-            if (u < T.flash * 1.5) { g.fillStyle = `rgba(255,240,255,${.85 * (1 - u / (T.flash * 1.5))})`; g.fillRect(0, 0, W, H); }
-          } else {                                                                  // detonation
-            const q = (t - tBoom) / T.boom;
-            if (!planted) { planted = true; plant(blast()); }
-            shake(q < .55 ? 14 * (1 - q / .55) : 0);
-            const fire = g.createRadialGradient(cx, cy, 0, cx, cy, R * (1.2 + 6 * Math.pow(q, .5)));
-            fire.addColorStop(0, `rgba(255,255,255,${1 - q})`); fire.addColorStop(.35, `rgba(225,165,255,${.85 * (1 - q)})`);
-            fire.addColorStop(.75, `rgba(140,50,230,${.5 * (1 - q)})`); fire.addColorStop(1, 'rgba(120,40,210,0)');
-            g.fillStyle = fire; g.fillRect(0, 0, W, H);
-            for (const [delay, col] of [[0, '230,190,255'], [.12, '170,100,255']]) {      // shockwaves
-              const k = Math.max(0, (q - delay) / (1 - delay));
-              if (k > 0 && k < 1) { g.strokeStyle = `rgba(${col},${1 - k})`; g.lineWidth = 10 * (1 - k) + 1;
-                g.beginPath(); g.arc(cx, cy, R + k * Math.hypot(W, H) * .7, 0, 7); g.stroke(); }
-            }
-            for (const d of debris) {                                               // torn scraps of page flung outward
-              const dist = d.sp * (t - tBoom) * .9, px = cx + Math.cos(d.a) * dist, py = cy + Math.sin(d.a) * dist;
-              g.save(); g.translate(px, py); g.rotate(d.rot + d.spin * (t - tBoom)); g.globalAlpha = Math.max(0, 1 - q * 1.1);
-              g.fillStyle = PAGE; g.strokeStyle = 'rgba(70,45,28,.7)'; g.lineWidth = 1;
-              g.beginPath(); g.moveTo(-d.s, -d.s * .4); g.lineTo(d.s * .7, -d.s * .7); g.lineTo(d.s, d.s * .5); g.lineTo(-d.s * .3, d.s * .8); g.closePath(); g.fill(); g.stroke();
+            const k = Math.max(0, (t - (tBoom - 650)) / 650);                         // space twists into a vortex before it goes
+            if (k > 0) {
+              rp *= 1 - .16 * Math.sin(k * Math.PI);
+              g.save(); g.lineCap = 'round';
+              for (let i = 0; i < 7; i++) {
+                const base = i / 7 * 6.283 + t / (260 - 120 * k);
+                g.beginPath();
+                for (let st = 0; st <= 40; st++) { const f = st / 40, r = rp * 1.1 + f * Math.max(W, H) * .7, ang = base + f * (3 + 2 * k);
+                  st ? g.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r) : g.moveTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); }
+                g.strokeStyle = `rgba(0,0,6,${.6 * k})`; g.lineWidth = 34; g.stroke();
+                g.strokeStyle = `rgba(190,150,255,${.55 * k})`; g.lineWidth = 2; g.stroke();
+              }
               g.restore();
             }
-            const white = q < .12 ? q / .12 : Math.max(0, 1 - (q - .12) / .4);   // blinding flash
-            g.fillStyle = `rgba(255,248,255,${.95 * white})`; g.fillRect(0, 0, W, H);
+            drawPurple(rp, t, 1);
+          } else {                                                                  // it bursts into glitter and bubbles
+            const q = (t - tBoom) / T.boom, out = 1 - Math.exp(-3.2 * q), life = Math.max(0, 1 - Math.max(0, q - .55) / .45);
+            if (!planted) { planted = true; plant(blast()); }
+            shake(q < .45 ? 12 * (1 - q / .45) : 0);
+            const flash = q < .05 ? q / .05 : Math.max(0, 1 - (q - .05) / .25);
+            const core = g.createRadialGradient(cx, cy, 0, cx, cy, R * (1.2 + 4 * out));
+            core.addColorStop(0, `rgba(255,235,255,${.9 * flash})`); core.addColorStop(.4, `rgba(220,120,255,${.6 * flash})`); core.addColorStop(1, 'rgba(140,60,230,0)');
+            g.fillStyle = core; g.fillRect(0, 0, W, H);
+            g.strokeStyle = `rgba(200,160,255,${.6 * (1 - q)})`; g.lineWidth = 3 * (1 - q) + .5;          // one soft shockwave
+            g.beginPath(); g.arc(cx, cy, R + out * Math.hypot(W, H) * .6, 0, 7); g.stroke();
+            g.save(); g.globalCompositeOperation = 'lighter';
+            for (const p of burst) {
+              const d = p.sp * Math.hypot(W, H) * .55 * out;
+              g.fillStyle = `rgba(255,${200 + p.c},255,${(.5 + .5 * Math.sin(t / 90 + p.p)) * life})`;
+              g.fillRect(cx + Math.cos(p.a) * d, cy + Math.sin(p.a) * d, p.s, p.s);
+            }
+            g.restore();
+            for (const b of pops) {
+              const d = b.sp * Math.max(W, H) * .5 * out, r = b.r * Math.min(1, q * 4);
+              g.globalAlpha = life; g.drawImage(bubble, cx + Math.cos(b.a) * d - r, cy + Math.sin(b.a) * d - r, r * 2, r * 2);
+            }
+            g.globalAlpha = 1;
           }
           t < total ? requestAnimationFrame(frame) : (shake(0), done());
         })(t0);
