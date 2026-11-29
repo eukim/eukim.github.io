@@ -53,7 +53,7 @@
 
   /* ---------- Header ---------- */
   header.top { display: flex; justify-content: space-between; align-items: center; padding-block: 1.75rem; gap: 1rem; }
-  header.top .name { font: 400 1.5rem/1 var(--serif); text-decoration: none; white-space: nowrap; }
+  header.top .name { font: 400 2rem/1 var(--serif); text-decoration: none; white-space: nowrap; }
   header.top nav { display: flex; gap: clamp(1rem, 2.5vw, 1.5rem); font-size: .95rem; }
   header.top nav a { text-decoration: none; color: var(--moss); }
   header.top nav a:hover { color: var(--ink); }
@@ -179,6 +179,8 @@
     .project .go { grid-column: 2; }
   }
   @media (max-width: 480px) {
+    header.top .name { font-size: 1.5rem; } /* 32px name + menu don't fit side by side on phones */
+    .player .vol input[type=range] { display: none; } /* keep the player within narrow screens */
     header.top nav a:first-child { display: none; }
   }
 
@@ -242,6 +244,10 @@
   @media (prefers-reduced-motion: no-preference) { .avatar .face { transition: transform .5s cubic-bezier(.3,.7,.3,1); } }
   header.top .name:hover .pm, header.top .name:focus-visible .pm { transform: rotateY(-180deg); }
   header.top .name:hover .miro, header.top .name:focus-visible .miro { transform: rotateY(0); }
+  @media (max-width: 380px) {
+    header.top .name { font-size: 1.3rem; gap: .5rem; }
+    header.top nav { gap: .85rem; }
+  }
 </style>
 </head>
 <body>
