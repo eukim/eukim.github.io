@@ -812,10 +812,10 @@
               m.quadraticCurveTo((px + nx) / 2, (py + ny) / 2 + rnd(-TH * .04, TH * .04), nx, ny); px = nx; py = ny; }
             m.stroke(); })(x0);
         };
-        for (let i = 0; i < 26; i++) {
+        for (let i = 0; i < 11; i++) {
           const x = rnd(0, TW), y = rnd(TH * .1, TH * .9), hue = Math.random() < .5 ? '255,150,240' : '200,160,255';
           strand(x, y, OD * .02, rnd(4, 9), `rgba(${hue},.35)`);                    // glow…
-          strand(x, y, 0, rnd(.7, 1.3), 'rgba(255,240,255,.55)');                    // …around a hot thread (same random path isn't needed: it reads as layered plasma)
+          strand(x, y, 0, rnd(.6, 1.1), 'rgba(255,240,255,.3)');                    // …around a hot thread (same random path isn't needed: it reads as layered plasma)
         }
         m.filter = 'none';
       });
@@ -856,7 +856,6 @@
         g.globalCompositeOperation = 'lighter';
         g.translate(cx, cy); g.rotate(-.55); g.globalAlpha = alpha * .9;              // veins turn the other way on a tilted axis
         g.drawImage(orbVeins(-t * .09), -rp, -rp, S, S);
-        g.rotate(1.25); g.globalAlpha = alpha * .45; g.drawImage(orbVeins(t * .13 + OD * .7), -rp, -rp, S, S);
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = alpha;
         g.globalCompositeOperation = 'source-over';
         const limb = g.createRadialGradient(cx - rp * .25, cy - rp * .3, rp * .1, cx, cy, rp);   // depth: darker toward the limb
@@ -877,7 +876,7 @@
         g.restore();
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha;
         if (t - lastBolt > 140) {                                                               // a couple of fine forks
-          lastBolt = t; bolts = Array.from({ length: 2 }, () => {
+          lastBolt = t; bolts = Array.from({ length: 1 }, () => {
             const a = rnd(0, 6.283), r0 = rp * rnd(.05, .2), r1 = rp * rnd(.75, .98);
             const main = bolt(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a + rnd(-.5, .5)) * r1, cy + Math.sin(a + rnd(-.5, .5)) * r1, rp * .1);
             const [bx, by] = main[Math.floor(main.length * rnd(.35, .6))], b2 = a + rnd(-.9, .9);
