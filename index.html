@@ -814,11 +814,11 @@
           g.setTransform(dpr, 0, 0, dpr, 0, 0);
           if (t - lastBolt > rnd(90, 160)) {                                        // lightning crawling over it, in the artwork's style:
             lastBolt = t; bolts = [];                                               // thin white threads, finely jagged, with a lilac glow
-            for (let n = 0; n < (Math.random() < .35 ? 2 : 1); n++) {
-              const a = rnd(0, 6.283), b = a + Math.PI + rnd(-.5, .5), r0 = D * rnd(.6, .85), r1 = D * rnd(.55, .8);   // reaching well out past the orb
-              const main = bolt(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(b) * r1, cy + Math.sin(b) * r1, D * .14);
+            for (let n = 0; n < (Math.random() < .5 ? 3 : 2); n++) {
+              const a = rnd(0, 6.283), r0 = D * rnd(.04, .12), r1 = D * rnd(.6, .9), b = a + rnd(-.35, .35);   // struck out from the heart of the orb
+              const main = bolt(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(b) * r1, cy + Math.sin(b) * r1, D * .1);
               bolts.push(main);
-              for (let f = 0; f < 3; f++) { const [bx, by] = main[Math.floor(main.length * rnd(.1, .8))], d = rnd(0, 6.283), L = D * rnd(.16, .36);
+              for (let f = 0; f < 3; f++) { const [bx, by] = main[Math.floor(main.length * rnd(.25, .85))], d = Math.atan2(by - cy, bx - cx) + rnd(-.8, .8), L = D * rnd(.12, .3);   // forks keep heading outward
                 bolts.push(bolt(bx, by, bx + Math.cos(d) * L, by + Math.sin(d) * L, L * .3)); }
             }
           }
@@ -1207,12 +1207,13 @@
       const ATLAS = { w0: [0, 0, 172, 363, 0, 0], w1: [174, 0, 307, 310, 429, 0], w2: [0, 365, 380, 185, 307, 276], w3: [382, 365, 138, 108, 0, 353],
                       b1: [522, 365, 115, 125, 150, 140], b2: [639, 365, 115, 120, 285, 215] };          // [sx, sy, w, h, x and y in the 736×461 artwork]
       const kW = Math.max(W / 736, H / 461), kH = BH / 60;                           // white paint covers the screen; black ink sits on the ring
+      const BEAT = [0, 1, 0, 2, 2, 1], GAP = 650;                                     // four beats: the ink, the paint on the left, the paint on the right, then the words
       const splats = ['b1', 'w0', 'b2', 'w1', 'w2', 'w3'].map((id, i) => { const [sx, sy, w, h, rx, ry] = ATLAS[id], dark = id[0] === 'b', k = dark ? kH : kW;
         const x = dark ? hx + (rx - 288) * k : (W - 736 * k) / 2 + rx * k, y = dark ? hy + (ry - 229) * k : (H - 461 * k) / 2 + ry * k;
         const push = dark ? 0 : 12 * k;                                              // paint that ran off the artwork's edge runs off the screen's edge too
         const px2 = rx === 0 ? -push : rx + w >= 736 ? push : 0, py2 = ry === 0 ? -push : ry + h >= 461 ? push : 0;
-        return { sx, sy, w, h, x: x + px2, y: y + py2, dark, dw: w * k, dh: h * k, at: tV + T.voidIn + 300 + i * 470 }; });
-      const wordAt = tV + T.voidIn + 300 + splats.length * 470 + 150;                // 無量空処 lands last, in the heart of the black hole
+        return { sx, sy, w, h, x: x + px2, y: y + py2, dark, dw: w * k, dh: h * k, at: tV + T.voidIn + 300 + BEAT[i] * GAP }; });
+      const wordAt = tV + T.voidIn + 300 + 3 * GAP;                // 無量空処 lands last, in the heart of the black hole
       const haze = (() => { const [o, x] = off(W + 120, H); x.translate(60, 0); x.filter = `blur(${S0 * .05}px)`;   // a band of blue-grey haze through the black hole
         for (let i = 0; i < 30; i++) { const px = rnd(-.15, 1.15) * W, py = hy + rnd(-.13, .13) * H * (1 - Math.abs(px / W - .5)), rr = rnd(S0 * .05, S0 * .14);
           x.fillStyle = `rgba(${rnd(100, 150)},${rnd(140, 175)},${rnd(180, 210)},${rnd(.12, .28)})`; x.beginPath(); x.ellipse(px, py, rr * rnd(1.6, 3), rr, rnd(-.3, .3), 0, 7); x.fill(); }
