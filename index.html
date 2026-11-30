@@ -1216,7 +1216,8 @@
         x.closePath(); };
 
       // 2. the information flood: an ink blot of the void spilling outward, shot through with streaks
-      const ink = blob(140, 1.15), drops = Array.from({ length: 40 }, () => ({ a: rnd(0, 6.283), d: rnd(1.05, 1.6), r: rnd(.01, .045), shape: blob(14, .5) }));
+      const ink = blob(240, 1.15).map(([a, k], n) => [a, k * (1 + rnd(-.09, .09)) + (Math.random() < .14 ? rnd(.25, .9) : 0)]), drops = Array.from({ length: 40 }, () => ({ a: rnd(0, 6.283), d: rnd(1.05, 1.6), r: rnd(.01, .045), shape: blob(14, .5) }));
+      // the ink's edge is ragged and splintered: lots of points, jittered, with frequent spikes
       { let sp = Array.from({ length: ink.length }, () => rnd(.55, 1.5));                  // each part of the edge reaches out at its own pace…
         for (let pass = 0; pass < 3; pass++) sp = sp.map((v, n) => (sp[(n - 1 + sp.length) % sp.length] + v * 2 + sp[(n + 1) % sp.length]) / 4);
         let dl = Array.from({ length: ink.length }, () => rnd(0, .4));
@@ -1226,7 +1227,7 @@
       const reachOf = (v, p) => D * (.03 + (1 * Math.pow(Math.min(1, p / .6), 1.35) + 4 * Math.pow(Math.max(0, (p - .5) / .2), 2)) * v[2] * v[1]);   // spreads, then fills the screen and keeps flooding   // how far this point has reached
       const tracePathAt = (x, pts, ox, oy, p) => { x.beginPath();                       // the blot at a given moment: every point reaching out at its own speed
         const P = pts.map(v => { const rr = reachOf(v, p); return [ox + Math.cos(v[0]) * rr, oy + Math.sin(v[0]) * rr]; });
-        P.forEach((p, i) => { const q = P[(i + 1) % P.length], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; i ? x.quadraticCurveTo(p[0], p[1], mx, my) : x.moveTo(mx, my); });
+        x.moveTo(...P[0]); P.forEach(q => x.lineTo(...q));                                   // straight between points: a sharp, jagged edge
         x.closePath(); };
       // 3. the void: deep space, a black hole with a bright accretion ring, and fluid white paint
       const BH = S0 * .2, hx = cx, hy = cy;
@@ -1251,7 +1252,7 @@
         for (let i = 0; i < 30; i++) { const px = rnd(-.15, 1.15) * W, py = hy + rnd(-.13, .13) * H * (1 - Math.abs(px / W - .5)), rr = rnd(S0 * .05, S0 * .14);
           x.fillStyle = `rgba(${rnd(100, 150)},${rnd(140, 175)},${rnd(180, 210)},${rnd(.12, .28)})`; x.beginPath(); x.ellipse(px, py, rr * rnd(1.6, 3), rr, rnd(-.3, .3), 0, 7); x.fill(); }
         return o; })();
-      const dashes = Array.from({ length: 70 }, () => { const a = rnd(0, 6.283), d = rnd(.35, 1.1) * D; return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, a: a + rnd(-.3, .3), l: rnd(4, 16), o: rnd(.4, .9) }; });
+      const infall = Array.from({ length: 90 }, () => ({ a: rnd(0, 6.283), v: rnd(.00012, .00028), ph: Math.random(), s: rnd(.8, 2), o: rnd(.35, .8) }));
 
       const streaks = Array.from({ length: 800 }, () => ({ a: rnd(0, 6.283), z: rnd(.05, 1), c: ['255,255,255', '255,120,220', '255,70,200', '255,70,200', '255,150,235', '210,140,255', '170,110,255'][Math.floor(rnd(0, 7))], w: rnd(.8, 3) }));
       const GLYPHS = '0123456789ABCDEF無量空処情報∞01'.split(''), bits = Array.from({ length: 110 }, () => ({ a: rnd(0, 6.283), z: rnd(.05, 1), ch: GLYPHS[Math.floor(rnd(0, GLYPHS.length))] }));
@@ -1291,41 +1292,36 @@
         const sp = g.createRadialGradient(cx, cy, 0, cx, cy, D); sp.addColorStop(0, 'rgb(16,28,46)'); sp.addColorStop(1, 'rgb(3,7,14)');
         g.fillStyle = sp; g.fillRect(0, 0, W, H);
         g.drawImage(haze, -60 + Math.sin((t - tV) / 2500) * 12, 0, W + 120, H);
-        const rot = (t - tV) / 1000;
         for (const w of wisps) {                                                      // wisps drifting off to the side
           const x = hx + BH * w.d + (t - tV) * w.v, y = hy + BH * w.a * 1.4;
           const wg = g.createRadialGradient(x, y, 0, x, y, w.r); wg.addColorStop(0, `rgba(190,225,240,${w.o})`); wg.addColorStop(1, 'rgba(190,225,240,0)');
           g.fillStyle = wg; g.beginPath(); g.arc(x, y, w.r, 0, 7); g.fill();
         }
-        const par = Math.sin((t - tV) / 3000);                                       // a slow drift: near things move more than far ones
-        g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath();   // flecks of light hanging in the void
-        for (const d of dashes) { const dx = par * 14 * (d.l / 10); g.moveTo(d.x + dx, d.y); g.lineTo(d.x + dx + Math.cos(d.a) * d.l, d.y + Math.sin(d.a) * d.l); }
-        g.stroke();
-        const halo = g.createRadialGradient(hx, hy, BH * .98, hx, hy, BH * 1.7);       // light bent all the way round the hole
-        halo.addColorStop(0, 'rgba(235,248,255,.95)'); halo.addColorStop(.15, 'rgba(175,220,245,.7)'); halo.addColorStop(.45, 'rgba(95,165,220,.3)'); halo.addColorStop(1, 'rgba(40,90,160,0)');
-        g.fillStyle = halo; g.beginPath(); g.arc(hx, hy, BH * 1.7, 0, 7); g.fill();
-        const TILT = .3, rot2 = (t - tV) / 1000;                                       // the accretion disc, tilted toward us
-        const disc = (front) => {
-          g.save(); g.beginPath(); front ? g.rect(0, hy, W, H) : g.rect(0, 0, W, hy); g.clip();   // the far half passes behind the hole, the near half in front
-          g.translate(hx, hy); g.scale(1, TILT);
-          const dg = g.createRadialGradient(0, 0, BH * 1.05, 0, 0, BH * 2.9);
-          dg.addColorStop(0, 'rgba(230,245,255,.85)'); dg.addColorStop(.2, 'rgba(160,210,245,.55)'); dg.addColorStop(.55, 'rgba(80,140,205,.25)'); dg.addColorStop(1, 'rgba(40,90,160,0)');
-          g.fillStyle = dg; g.beginPath(); g.arc(0, 0, BH * 2.9, 0, 7); g.arc(0, 0, BH * 1.05, 0, 7, true); g.fill();
-          g.lineCap = 'round';
-          for (const s2 of swirl) {                                                   // streams of light circling it, faster near the centre
-            const a0 = s2.a + rot2 * (2.2 / s2.r), col = s2.tint < .3 ? '110,175,230' : s2.tint < .6 ? '175,222,248' : '240,250,255';
-            g.strokeStyle = `rgba(${col},${s2.o})`; g.lineWidth = s2.w / TILT * .5; g.beginPath(); g.arc(0, 0, BH * (s2.r * 1.3), a0, a0 + s2.len); g.stroke();
-          }
-          for (const [k2, a] of [[1.6, .35], [2.3, .22]]) { g.strokeStyle = `rgba(170,220,250,${a})`; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, BH * k2, 0, 7); g.stroke(); }
-          g.restore();
-        };
-        disc(false);
+        const beat = .5 + .5 * Math.sin((t - tV) / 650), swell = 1 + .05 * beat;       // the disc breathes slowly
+        g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';             // dust spiralling in, faster as it nears the hole
+        for (const m of infall) {
+          const age = (t - tV) * m.v + m.ph, k = age % 1, rr = BH * 1.15 + (D * 1.05 - BH * 1.15) * Math.pow(1 - k, 1.6);
+          const an = m.a + (1 - k) * .8 + k * k * 2.4, prev = m.a + (1 - k + .02) * .8 + Math.max(0, k - .02) ** 2 * 2.4, rp2 = rr + BH * .05 * (1 + k * 3);
+          const x = hx + Math.cos(an) * rr, y = hy + Math.sin(an) * rr, a2 = Math.min(1, k * 4) * (1 - k) * m.o;
+          g.strokeStyle = `rgba(200,230,250,${a2})`; g.lineWidth = m.s;
+          g.beginPath(); g.moveTo(hx + Math.cos(prev) * rp2, hy + Math.sin(prev) * rp2); g.lineTo(x, y); g.stroke();
+        }
+        g.restore();
+        const ring = g.createRadialGradient(hx, hy, BH * .98, hx, hy, BH * 2.2 * swell);   // accretion ring, all the way round
+        ring.addColorStop(0, `rgba(235,248,255,${.85 + .1 * beat})`); ring.addColorStop(.12, `rgba(175,220,245,${.7 + .15 * beat})`);
+        ring.addColorStop(.35, `rgba(95,165,220,${.4 + .15 * beat})`); ring.addColorStop(.62, 'rgba(55,115,185,.22)'); ring.addColorStop(1, 'rgba(40,90,160,0)');
+        g.fillStyle = ring; g.beginPath(); g.arc(hx, hy, BH * 2.2 * swell, 0, 7); g.fill();
+        g.save(); g.lineCap = 'round';
+        const rot = (t - tV) / 3200;                                                  // turning slowly now
+        for (const s2 of swirl) {
+          const a0 = s2.a + rot * (2.2 / s2.r), col = s2.tint < .3 ? '110,175,230' : s2.tint < .6 ? '175,222,248' : '240,250,255';
+          g.strokeStyle = `rgba(${col},${s2.o * (.75 + .35 * beat)})`; g.lineWidth = s2.w; g.beginPath(); g.arc(hx, hy, BH * s2.r * swell, a0, a0 + s2.len); g.stroke();
+        }
+        for (const [k2, a] of [[1.45, .35], [1.95, .22]]) for (const [w, m] of [[9, .25], [2, 1]]) { g.strokeStyle = `rgba(160,215,245,${a * m * (.7 + .5 * beat)})`; g.lineWidth = w;   // brighter bands in the disc
+          g.beginPath(); g.arc(hx, hy, BH * k2 * swell, 0, 7); g.stroke(); }
+        g.restore();
         g.fillStyle = '#000'; g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = BH * .15;
         g.beginPath(); g.arc(hx, hy, BH, 0, 7); g.fill(); g.shadowBlur = 0;
-        const ph = g.createRadialGradient(hx, hy, BH * .97, hx, hy, BH * 1.08);       // a hair-thin photon ring right at the edge
-        ph.addColorStop(0, 'rgba(255,255,255,0)'); ph.addColorStop(.4, 'rgba(240,250,255,.8)'); ph.addColorStop(1, 'rgba(200,230,255,0)');
-        g.fillStyle = ph; g.beginPath(); g.arc(hx, hy, BH * 1.08, 0, 7); g.fill();
-        disc(true);
         let kick = 0;
         const land = (at) => { const u = t - at; if (u < 0) return -1; if (u < 120) kick = Math.max(kick, 1 - u / 120); return u < 150 ? 1.3 - .3 * outQ(u / 150) : 1; };
         for (const s2 of splats) {                                                    // bam … bam … bam … bam
