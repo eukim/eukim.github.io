@@ -815,10 +815,10 @@
           if (t - lastBolt > rnd(90, 160)) {                                        // lightning crawling over it, in the artwork's style:
             lastBolt = t; bolts = [];                                               // thin white threads, finely jagged, with a lilac glow
             for (let n = 0; n < (Math.random() < .35 ? 2 : 1); n++) {
-              const a = rnd(0, 6.283), b = a + Math.PI + rnd(-.5, .5), r0 = D * rnd(.44, .6), r1 = D * rnd(.4, .56);   // reaching well out past the orb
+              const a = rnd(0, 6.283), b = a + Math.PI + rnd(-.5, .5), r0 = D * rnd(.6, .85), r1 = D * rnd(.55, .8);   // reaching well out past the orb
               const main = bolt(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(b) * r1, cy + Math.sin(b) * r1, D * .14);
               bolts.push(main);
-              for (let f = 0; f < 3; f++) { const [bx, by] = main[Math.floor(main.length * rnd(.1, .8))], d = rnd(0, 6.283), L = D * rnd(.12, .28);
+              for (let f = 0; f < 3; f++) { const [bx, by] = main[Math.floor(main.length * rnd(.1, .8))], d = rnd(0, 6.283), L = D * rnd(.16, .36);
                 bolts.push(bolt(bx, by, bx + Math.cos(d) * L, by + Math.sin(d) * L, L * .3)); }
             }
           }
@@ -1081,11 +1081,11 @@
           } else if (t < tForm) {                                                   // 2. it bursts into glitter and bubbles, then the glitter is drawn back in
             const u = (t - tBub) / T.bubbles, spread = Math.sin(Math.min(1, u / .45) * Math.PI / 2) * (u < .55 ? 1 : 1 - ease((u - .55) / .45));
             g.save(); g.globalCompositeOperation = 'lighter';
-            const glow = g.createRadialGradient(cx, cy, 0, cx, cy, R * (1.4 + .6 * spread));   // the magenta fades to a lilac haze
+            const glow = g.createRadialGradient(cx, cy, 0, cx, cy, R * (1.6 + 2.2 * spread));   // the magenta fades to a lilac haze
             glow.addColorStop(0, `rgba(255,${120 + 100 * u},235,${.55 * (1 - u) + .25})`); glow.addColorStop(1, 'rgba(150,80,240,0)');
-            g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, R * (1.4 + .6 * spread), 0, 7); g.fill();
+            g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, R * (1.6 + 2.2 * spread), 0, 7); g.fill();
             for (const p of burst) {
-              const d = p.sp * Math.min(W, H) * .42 * spread, ang = p.a + u * 1.2;
+              const d = p.sp * Math.max(W, H) * .62 * spread, ang = p.a + u * 1.2;
               g.fillStyle = `rgba(255,${200 + p.c},255,${.45 + .55 * Math.sin(t / 90 + p.p)})`;
               g.fillRect(cx + Math.cos(ang) * d, cy + Math.sin(ang) * d, p.s, p.s);
             }
@@ -1170,7 +1170,7 @@
       const rnd = (a, b) => a + Math.random() * (b - a), ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
       const outQ = p => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3);
       const off = (w, h) => { const o = document.createElement('canvas'); o.width = Math.ceil(w); o.height = Math.ceil(h); return [o, o.getContext('2d')]; };
-      const T = { point: 450, white: 450, flood: 1500, voidIn: 500, splats: 5000, crack: 750, shatter: 2000 };
+      const T = { point: 450, white: 450, flood: 2600, voidIn: 500, splats: 5000, crack: 750, shatter: 2000 };
       const tW = T.point, tF = tW + T.white, tV = tF + T.flood, tS = tV + T.voidIn + T.splats, tC = tS + T.crack, total = tC + T.shatter;
 
       // a ragged blob outline: a circle pushed around by a few waves, with the odd tendril
@@ -1190,7 +1190,7 @@
         for (let pass = 0; pass < 3; pass++) dl = dl.map((v, n) => (dl[(n - 1 + dl.length) % dl.length] + v * 2 + dl[(n + 1) % dl.length]) / 4);
         ink.forEach((p, n) => { p[2] = sp[n] * (p[1] > 1.25 ? 1.5 : 1); p[3] = dl[n] * (p[1] > 1.25 ? .4 : 1); p[4] = rnd(.45, .7); });   // tendrils set off first
         drops.forEach(d => { const v = ink[Math.floor(rnd(0, ink.length))]; d.a = v[0]; d.dist = D * rnd(.12, 1.25); d.r = rnd(.006, .022); d.v = v; }); }
-      const reachOf = (v, p) => D * (.03 + (.9 * Math.pow(p, 1.35) + 1.6 * Math.pow(Math.max(0, (p - .7) / .3), 2.2)) * v[2] * v[1]);   // how far this point has reached
+      const reachOf = (v, p) => D * (.03 + (1 * Math.pow(Math.min(1, p / .6), 1.35) + 4 * Math.pow(Math.max(0, (p - .5) / .2), 2)) * v[2] * v[1]);   // spreads, then fills the screen and keeps flooding   // how far this point has reached
       const tracePathAt = (x, pts, ox, oy, p) => { x.beginPath();                       // the blot at a given moment: every point reaching out at its own speed
         const P = pts.map(v => { const rr = reachOf(v, p); return [ox + Math.cos(v[0]) * rr, oy + Math.sin(v[0]) * rr]; });
         P.forEach((p, i) => { const q = P[(i + 1) % P.length], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; i ? x.quadraticCurveTo(p[0], p[1], mx, my) : x.moveTo(mx, my); });
