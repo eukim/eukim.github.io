@@ -736,7 +736,7 @@
       };
       const swirlA = plasma(70, false), swirlB = plasma(50, true);
       const bolt = (x1, y1, x2, y2, d) => {
-        if (Math.hypot(x2 - x1, y2 - y1) < 4) return [[x1, y1], [x2, y2]];
+        if (Math.hypot(x2 - x1, y2 - y1) < 3) return [[x1, y1], [x2, y2]];
         const mx = (x1 + x2) / 2 + rnd(-d, d), my = (y1 + y2) / 2 + rnd(-d, d);
         return bolt(x1, y1, mx, my, d * .55).concat(bolt(mx, my, x2, y2, d * .55).slice(1));
       };
@@ -802,6 +802,24 @@
           g.globalCompositeOperation = 'lighter';                                   // and its light flickers
           g.globalAlpha = alpha * (.12 + .12 * Math.abs(Math.sin(t / 70) * Math.sin(t / 23)));
           g.drawImage(orbImg, -D / 2, -D / 2, D, D);
+          g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (t - lastBolt > rnd(90, 160)) {                                        // lightning crawling over it, in the artwork's style:
+            lastBolt = t; bolts = [];                                               // thin white threads, finely jagged, with a lilac glow
+            for (let n = 0; n < (Math.random() < .35 ? 2 : 1); n++) {
+              const a = rnd(0, 6.283), b = a + Math.PI + rnd(-.7, .7), r0 = D * rnd(.28, .34), r1 = D * rnd(.18, .3);
+              const main = bolt(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(b) * r1, cy + Math.sin(b) * r1, D * .14);
+              bolts.push(main);
+              for (let f = 0; f < 3; f++) { const [bx, by] = main[Math.floor(main.length * rnd(.1, .8))], d = rnd(0, 6.283), L = D * rnd(.05, .13);
+                bolts.push(bolt(bx, by, bx + Math.cos(d) * L, by + Math.sin(d) * L, L * .3)); }
+            }
+          }
+          const fl = 1 - Math.min(1, (t - lastBolt) / 140) * .4;
+          g.globalAlpha = alpha; g.lineJoin = 'round'; g.lineCap = 'round';
+          for (const [w, col, blur] of [[5, `rgba(195,120,255,${.3 * fl})`, 0], [2.4, `rgba(232,200,255,${.6 * fl})`, 7], [1.1, `rgba(255,255,255,${fl})`, 0]]) {
+            g.strokeStyle = col; g.lineWidth = w * D / 450; g.shadowColor = '#D9A6FF'; g.shadowBlur = blur;
+            g.beginPath(); for (const pts of bolts) pts.forEach(([px, py], m) => m ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
+          }
+          g.shadowBlur = 0;
           g.restore(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
           return;
         }
