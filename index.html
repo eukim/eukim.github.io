@@ -822,16 +822,18 @@
           const spin = t / 1800, cs = Math.cos(spin), sn = Math.sin(spin), F = D * 3;   // the whole web turns slowly around the ball
           const proj = ([X, Y, Z]) => { const x = X * cs + Z * sn, z = -X * sn + Z * cs, k = F / (F - z); return [cx + x * k, cy + Y * k, z, k]; };
           const fl = 1 - Math.min(1, (t - lastBolt) / 140) * .4;
+          const segs = [[[], [], []], [[], [], []]];                                 // project once, sort segments by side and by nearness (three depth bands)
+          for (const pts of bolts) { const P = pts.map(proj);
+            for (let m = 1; m < P.length; m++) { const a2 = P[m - 1], b2 = P[m], z = (a2[2] + b2[2]) / 2, band = z > rs * .5 ? 2 : z > -rs * .5 ? 1 : 0;
+              segs[z > 0 ? 1 : 0][band].push(a2[0], a2[1], b2[0], b2[1]); } }
           const drawBolts = (front) => {                                            // near parts thicker and brighter; the far side sits behind the ball
-            g.lineJoin = 'round'; g.lineCap = 'round';
-            for (const [w, col, blur] of [[3.4, `rgba(195,120,255,${.28 * fl})`, 0], [1.5, `rgba(232,200,255,${.65 * fl})`, 4], [.8, `rgba(255,255,255,${fl})`, 0]]) {
-              g.strokeStyle = col; g.shadowColor = '#D9A6FF'; g.shadowBlur = blur;
-              for (const pts of bolts) { const P = pts.map(proj);
-                for (let m = 1; m < P.length; m++) { const a2 = P[m - 1], b2 = P[m]; if ((a2[2] + b2[2] > 0) !== front) continue;
-                  g.globalAlpha = alpha * (front ? 1 : .5); g.lineWidth = w * D / 450 * (a2[3] + b2[3]) / 2;
-                  g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke(); } }
+            g.lineJoin = 'round'; g.lineCap = 'round'; g.shadowBlur = 0;
+            const set = segs[front ? 1 : 0];
+            for (const [w, col] of [[5, `rgba(195,120,255,${.16 * fl})`], [2.4, `rgba(220,175,255,${.4 * fl})`], [1.2, `rgba(240,215,255,${.7 * fl})`], [.7, `rgba(255,255,255,${fl})`]]) {
+              g.strokeStyle = col;
+              set.forEach((L2, band) => { if (!L2.length) return; g.globalAlpha = alpha * (front ? 1 : .5); g.lineWidth = w * D / 450 * (.75 + band * .25);
+                g.beginPath(); for (let k = 0; k < L2.length; k += 4) { g.moveTo(L2[k], L2[k + 1]); g.lineTo(L2[k + 2], L2[k + 3]); } g.stroke(); });
             }
-            g.shadowBlur = 0;
           };
           g.save(); g.globalAlpha = alpha; g.globalCompositeOperation = 'lighter';
           const glow = g.createRadialGradient(cx, cy, D * .25, cx, cy, D * .75);     // let it light up the dark around it
