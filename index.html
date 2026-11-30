@@ -788,7 +788,23 @@
           x.stroke();
         }
       };
+      const orbImg = new Image(); orbImg.src = 'hollow-purple.webp';             // the orb itself, from the reference artwork
       const drawPurple = (rp, t, alpha) => {
+        if (orbImg.complete && orbImg.naturalWidth) {
+          const pulse = 1 + .025 * Math.sin(t / 95) + .012 * Math.sin(t / 37), D = rp * 2.9 * pulse;
+          g.save(); g.globalAlpha = alpha; g.globalCompositeOperation = 'lighter';
+          const glow = g.createRadialGradient(cx, cy, D * .25, cx, cy, D * .75);     // let it light up the dark around it
+          glow.addColorStop(0, 'rgba(160,70,245,.5)'); glow.addColorStop(1, 'rgba(140,60,240,0)');
+          g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, D * .75, 0, 6.2832); g.fill();
+          g.globalCompositeOperation = 'source-over';
+          g.translate(cx, cy); g.rotate(t / 2600);                                  // the whole thing turns slowly
+          g.drawImage(orbImg, -D / 2, -D / 2, D, D);
+          g.globalCompositeOperation = 'lighter';                                   // and its light flickers
+          g.globalAlpha = alpha * (.12 + .12 * Math.abs(Math.sin(t / 70) * Math.sin(t / 23)));
+          g.drawImage(orbImg, -D / 2, -D / 2, D, D);
+          g.restore(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+          return;
+        }
         rp *= 1.35;                                                                 // rp: the outer edge of the whirl
         const pulse = 1 + .025 * Math.sin(t / 95) + .012 * Math.sin(t / 37);
         const ri = rp * .5 * pulse, icx = cx - rp * .03, icy = cy - rp * .03;        // the inner sphere sits a touch up and left
@@ -1055,9 +1071,9 @@
               pull.addColorStop(0, `rgba(0,0,8,${.15 * k})`); pull.addColorStop(.5, `rgba(0,0,8,${.45 * k})`); pull.addColorStop(1, `rgba(0,0,8,${.6 * k})`);
               g.fillStyle = pull; g.fillRect(0, 0, W, H);
               g.globalCompositeOperation = 'lighter';
-              const ring = g.createRadialGradient(cx, cy, rIn * .85, cx, cy, rIn * 1.35);   // a hot band where it all piles up
-              ring.addColorStop(0, `rgba(255,230,255,${.55 * k})`); ring.addColorStop(.35, `rgba(220,140,255,${.25 * k})`); ring.addColorStop(1, 'rgba(160,80,255,0)');
-              g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, rIn * 1.35, 0, 6.2832); g.moveTo(cx + rIn * .85, cy); g.arc(cx, cy, rIn * .85, 0, 6.2832, true); g.fill();   // tucked under the sphere: no gap at its edge
+              const ring = g.createRadialGradient(cx, cy, rIn * .5, cx, cy, rIn * 1.35);   // a hot band where it all piles up
+              ring.addColorStop(0, 'rgba(255,230,255,0)'); ring.addColorStop(.45, `rgba(255,230,255,${.4 * k})`); ring.addColorStop(.7, `rgba(220,140,255,${.2 * k})`); ring.addColorStop(1, 'rgba(160,80,255,0)');
+              g.fillStyle = ring; g.beginPath(); g.arc(cx, cy, rIn * 1.35, 0, 6.2832); g.fill();   // fades in from nothing: no visible edge
               g.restore();
             }
             drawPurple(rp, t, Math.min(1, f * 1.6));
