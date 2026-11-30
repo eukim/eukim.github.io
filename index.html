@@ -838,7 +838,7 @@
         bolts.forEach((pts, bi) => { g.strokeStyle = `rgba(110,35,200,${.4 * fl})`; g.lineWidth = bi ? 4 : 5.5;
           g.beginPath(); pts.forEach(([px, py], m) => m ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); });
         g.globalCompositeOperation = 'lighter';
-        bolts.forEach((pts, bi) => { for (const [w, col, blur] of [[10, `rgba(210,130,255,${.3 * fl})`, 18], [4, `rgba(240,200,255,${.55 * fl})`, 8], [1.8, `rgba(255,255,255,${fl})`, 3]]) {
+        bolts.forEach((pts, bi) => { for (const [w, col, blur] of [[12, `rgba(210,130,255,${.22 * fl})`, 0], [4, `rgba(240,200,255,${.55 * fl})`, 10], [1.8, `rgba(255,255,255,${fl})`, 0]]) {
           g.strokeStyle = col; g.lineWidth = bi ? w * .7 : w; g.shadowColor = '#E7C2FF'; g.shadowBlur = blur;
           g.beginPath(); pts.forEach(([px, py], m) => m ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); } });
         g.shadowBlur = 0; g.restore(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
