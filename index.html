@@ -1020,22 +1020,22 @@
         })(last);
       };
       const burst = Array.from({ length: 700 }, () => ({ a: rnd(0, 6.283), sp: Math.pow(Math.random(), .6), s: rnd(1, 2.6), p: rnd(0, 6.283), c: rnd(0, 55) }));
-      const pops = Array.from({ length: 70 }, (_, i) => ({ a: rnd(0, 6.283), sp: rnd(.2, 1), r: rnd(3, 16) * (Math.random() < .15 ? 1.5 : 1), ph: rnd(0, 6.283),
-        kind: 0 }));
-      pops.forEach(b => { b.kind = b.r > 19 ? 2 : b.r < 6 ? 1 : 0; });
+      const pops = Array.from({ length: 70 }, () => ({ a: rnd(0, 6.283), off: Math.sqrt(Math.random()), r: rnd(3, 9), ph: rnd(0, 6.283), delay: rnd(0, .35), sp: rnd(.7, 1.3) }));
       const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      const T = { travel: 2600, merge: 700, bubbles: 1400, form: 500, hold: 1300, boom: 1300 };   // collide → bubbles → purple → detonate
+      const T = { travel: 2600, merge: 700, bubbles: 1400, form: 500, hold: 1300, boom: 1500 };   // collide → bubbles → purple → detonate
       const tMerge = T.travel, tBub = tMerge + T.merge, tForm = tBub + T.bubbles, tHold = tForm + T.form, tBoom = tHold + T.hold, total = tBoom + T.boom;
       const turnSpeed = Math.min(360, Math.round(R * 2 * dpr)) * 2 / 1800;
-      let planted = false;
+      let planted = false, boomC = null;
+      const billows = Array.from({ length: 46 }, () => ({ a: rnd(0, 6.283), d: rnd(.5, .88), r: rnd(.3, .5), spin: rnd(-.6, .6) }));
+      const debris = Array.from({ length: 140 }, () => ({ a: rnd(0, 6.283), v: rnd(.35, 1), w: rnd(1, 3), c: ['255,255,255', '235,200,255', '200,140,255'][Math.floor(rnd(0, 3))] }));
       await new Promise(done => {
         const t0 = performance.now();
         (function frame(now) {
           if (cut) { restoreAll(); setTimeout(tidy, 300); return done(); }
           const t = now - t0; g.clearRect(0, 0, W, H);
           const dark = t < T.travel ? .42 * Math.min(1, t / 350)                    // light enough to watch the page react
-                     : t < tBoom + 700 ? .42 + .46 * Math.min(1, (t - T.travel) / 300) + .08 * Math.max(0, Math.min(1, (t - (tBoom - 1000)) / 400))   // near-black for the vortex
-                     : .96 * Math.max(0, 1 - (t - tBoom - 700) / 600);
+                     : t < tBoom + 1100 ? .42 + .46 * Math.min(1, (t - T.travel) / 300) + .08 * Math.max(0, Math.min(1, (t - (tBoom - 1000)) / 400))   // near-black for the vortex
+                     : .96 * Math.max(0, 1 - (t - tBoom - 1100) / 400);
           g.fillStyle = `rgba(5,3,14,${dark})`; g.fillRect(0, 0, W, H);
           if (t < tMerge) {
             const p = ease(t / T.travel), dx = (W / 2 + R * 2) * (1 - p);
@@ -1068,13 +1068,14 @@
               g.fillRect(cx + Math.cos(ang) * d, cy + Math.sin(ang) * d, p.s, p.s);
             }
             g.restore();
-            for (const b of pops) {                                                 // iridescent bubbles drifting out, wobbling, some popping into sparks
-              const d = b.sp * Math.max(W, H) * .55 * (1 - Math.exp(-2.2 * u)), sway = Math.sin(t / 480 + b.ph) * b.r * .35;   // drifting like water: slow and smooth, no popping
-              const x = cx + Math.cos(b.a) * d - Math.sin(b.a) * sway, y = cy + Math.sin(b.a) * d + Math.cos(b.a) * sway - u * 30 * (b.r / 30);
-              const r = b.r * Math.min(1, u * 5) * (.75 + .25 * b.sp), fadeOut = Math.min(1, (1 - u) * 2.5);
+            for (const b of pops) {                                                 // bubbles burst out of the collision point toward the viewer
+              const v = (u - b.delay) / (1 - b.delay) * b.sp; if (v <= 0) continue;
+              const z = 1 - .9 * Math.min(1, 1 - Math.pow(1 - Math.min(1, v), 2)), sway = Math.sin(t / 480 + b.ph) * 4;   // z: 1 far away → .1 right at the screen
+              const spread = R * 1.3 * b.off, x = cx + (Math.cos(b.a) * spread + sway) / z, y = cy + Math.sin(b.a) * spread / z;
+              const rr = b.r / z, near = z < .3 ? z / .3 : 1, kind = rr > 40 ? 2 : rr < 8 ? 1 : 0;   // the closest ones are out of focus, and pass by
               const wob = .025 * Math.sin(t / 240 + b.ph);
-              g.save(); g.globalAlpha = fadeOut * (b.kind === 1 ? .7 : 1); g.translate(x, y);
-              g.scale(1 + wob, 1 - wob); g.drawImage(bubbleKinds[b.kind], -r * 1.389, -r * 1.389, r * 2.778, r * 2.778); g.restore();
+              g.save(); g.globalAlpha = Math.min(1, v * 6) * near * Math.min(1, (1 - u) * 3 + .3); g.translate(x, y);
+              g.scale(1 + wob, 1 - wob); g.drawImage(bubbleKinds[kind], -rr * 1.389, -rr * 1.389, rr * 2.778, rr * 2.778); g.restore();
             }
             g.globalAlpha = 1;
           } else if (t < tBoom) {                                                   // 3. Hollow Purple forms from the gathered glitter
@@ -1095,43 +1096,47 @@
               g.restore();
             }
             drawPurple(rp, t, Math.min(1, f * 1.6));
-          } else {                                                                  // 4. detonation: a blinding dome of light ringed with energy, speed lines tearing outward
+          } else {                                                                  // 4. detonation: a billowing blast of light that tears outward past the screen
             const q = Math.min(1, (t - tBoom) / T.boom);
             if (!planted) { planted = true; plant(blast()); }
-            shake(q < .4 ? 14 * (1 - q / .4) : 0);
-            const life = q < .75 ? 1 : Math.max(0, 1 - (q - .75) / .25), Dm = Math.min(W, H) * .36;
-            const dr = (R * .8 + (Dm - R * .8) * (1 - Math.pow(1 - Math.min(1, q * 2), 3)) + q * R * .5) * (q > .75 ? Math.max(.001, 1 - ease((q - .75) / .25)) : 1);   // then the light collapses into the void
-            const flash = q < .04 ? q / .04 : Math.max(0, 1 - (q - .04) / .16);     // the whole screen whites out for an instant
-            if (flash > 0) { g.fillStyle = `rgba(255,252,255,${flash * .95})`; g.fillRect(0, 0, W, H); }
-            g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-            g.strokeStyle = `rgba(255,255,255,${.55 * life})`;                       // speed lines bursting out from the dome
-            g.beginPath();
-            for (let n = 0; n < 260; n++) {
-              const a = Math.random() * 6.2832, r0 = dr * (1.12 + Math.random() * .25), r1 = r0 + Math.hypot(W, H) * (.15 + Math.random() * .6);
-              g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+            shake(q < .45 ? 16 * (1 - q / .45) : 0);
+            const D2 = Math.hypot(W, H) / 2, dr = R * .9 + D2 * 1.4 * (1 - Math.pow(1 - q, 1.7));   // it only ever grows
+            const flash = q < .03 ? q / .03 : Math.max(0, 1 - (q - .03) / .12);
+            const cool = Math.max(0, (q - .45) / .55), fadeAll = q < .72 ? 1 : Math.max(0, 1 - (q - .72) / .28);
+            const mix = (a, b, k) => a.map((v, n) => Math.round(v + (b[n] - v) * k)).join(',');
+            g.save(); g.globalAlpha = fadeAll;
+            const glow = g.createRadialGradient(cx, cy, dr * .7, cx, cy, dr * 1.45);    // light thrown ahead of the blast
+            glow.addColorStop(0, `rgba(${mix([200, 150, 255], [110, 40, 200], cool)},.7)`); glow.addColorStop(1, 'rgba(90,30,180,0)');
+            g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, dr * 1.45, 0, 6.2832); g.fill();
+            const sc = .25, bw = Math.ceil(W * sc), bh2 = Math.ceil(H * sc);          // the fireball: soft billows, painted small and scaled up
+            if (!boomC) { boomC = document.createElement('canvas'); boomC.width = bw; boomC.height = bh2; }
+            const bx = boomC.getContext('2d'); bx.setTransform(sc, 0, 0, sc, 0, 0); bx.clearRect(0, 0, W, H);
+            const puff = (x, y, r, inner, outer, a) => { const pg = bx.createRadialGradient(x, y, 0, x, y, r);
+              pg.addColorStop(0, `rgba(${inner},${a})`); pg.addColorStop(.55, `rgba(${outer},${a * .7})`); pg.addColorStop(1, `rgba(${outer},0)`);
+              bx.fillStyle = pg; bx.beginPath(); bx.arc(x, y, r, 0, 6.2832); bx.fill(); };
+            puff(cx, cy, dr * 1.05, mix([255, 250, 255], [175, 100, 245], cool), mix([200, 140, 255], [100, 35, 190], cool), 1);
+            for (const b of billows) {                                                  // churning lobes around the edge
+              const an = b.a + q * b.spin, d = dr * b.d, x = cx + Math.cos(an) * d, y = cy + Math.sin(an) * d;
+              puff(x, y, dr * b.r, mix([245, 225, 255], [150, 80, 235], cool), mix([165, 95, 250], [80, 25, 160], cool), .6);
             }
-            g.lineWidth = 1; g.stroke();
-            g.lineWidth = 2.2; g.strokeStyle = `rgba(235,215,255,${.35 * life})`; g.beginPath();
-            for (let n = 0; n < 60; n++) {
-              const a = Math.random() * 6.2832, r0 = dr * (1.15 + Math.random() * .2), r1 = r0 + Math.hypot(W, H) * (.25 + Math.random() * .5);
-              g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+            puff(cx, cy, dr * .55, mix([255, 255, 255], [225, 190, 255], cool), mix([255, 240, 255], [190, 130, 250], cool), 1);   // white-hot heart
+            g.imageSmoothingQuality = 'high'; g.drawImage(boomC, 0, 0, bw, bh2, 0, 0, W, H);
+            g.globalCompositeOperation = 'lighter';
+            const rr = dr * 1.08;                                                       // the shock front racing ahead
+            g.strokeStyle = `rgba(240,220,255,${.8 * (1 - q)})`; g.lineWidth = 2 + 6 * (1 - q); g.beginPath(); g.arc(cx, cy, rr, 0, 6.2832); g.stroke();
+            g.lineCap = 'round';
+            for (const d of debris) {                                                   // glowing debris flung out
+              const dist = R + d.v * D2 * 1.9 * (1 - Math.pow(1 - q, 2)), len = 6 + 40 * d.v * (1 - q);
+              const x1 = cx + Math.cos(d.a) * dist, y1 = cy + Math.sin(d.a) * dist;
+              g.strokeStyle = `rgba(${d.c},${.9 * (1 - q)})`; g.lineWidth = d.w;
+              g.beginPath(); g.moveTo(x1 - Math.cos(d.a) * len, y1 - Math.sin(d.a) * len); g.lineTo(x1, y1); g.stroke();
             }
-            g.stroke();
-            const aura = g.createRadialGradient(cx, cy, dr * .9, cx, cy, dr * 1.45);   // light bleeding off the dome
-            aura.addColorStop(0, `rgba(235,215,255,${.55 * life})`); aura.addColorStop(.35, `rgba(200,160,255,${.2 * life})`); aura.addColorStop(1, 'rgba(160,110,255,0)');
-            g.fillStyle = aura; g.beginPath(); g.arc(cx, cy, dr * 1.45, 0, 6.2832); g.fill();
-            g.globalCompositeOperation = 'source-over';
-            const dome = g.createRadialGradient(cx, cy, 0, cx, cy, dr);               // the dome: pure white, a faint lilac at its rim
-            dome.addColorStop(0, 'rgba(255,255,255,1)'); dome.addColorStop(.82, 'rgba(255,252,255,1)');
-            dome.addColorStop(.95, 'rgba(240,225,255,.9)'); dome.addColorStop(1, `rgba(220,195,255,0)`);
-            g.fillStyle = dome; g.beginPath(); g.arc(cx, cy, dr, 0, 6.2832); g.fill();
-            g.globalCompositeOperation = 'lighter';                                  // a ragged ring of energy just outside it
-            for (let n = 0; n < 120; n++) {
-              const a = n / 120 * 6.2832 + Math.random() * .03, len = .02 + Math.random() * .05, rr = dr * (1.06 + (Math.random() - .5) * .035);
-              g.strokeStyle = `rgba(255,${235 + Math.random() * 20},255,${(.5 + Math.random() * .5) * life})`; g.lineWidth = 1 + Math.random() * 2.5;
-              g.beginPath(); g.arc(cx, cy, rr, a, a + len); g.stroke();
-            }
+            if (q < .35) { g.strokeStyle = `rgba(255,255,255,${.35 * (1 - q / .35)})`; g.lineWidth = 1; g.beginPath();   // a few speed lines for punch
+              for (let n = 0; n < 36; n++) { const a = Math.random() * 6.2832, r0 = dr * 1.15, r1 = r0 + D2 * (.3 + Math.random() * .6);
+                g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); }
+              g.stroke(); }
             g.restore();
+            if (flash > 0) { g.fillStyle = `rgba(255,252,255,${flash})`; g.fillRect(0, 0, W, H); }
           }
           t < total ? requestAnimationFrame(frame) : (shake(0), done());
         })(t0);
@@ -1150,7 +1155,7 @@
       const rnd = (a, b) => a + Math.random() * (b - a), ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
       const outQ = p => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3);
       const off = (w, h) => { const o = document.createElement('canvas'); o.width = Math.ceil(w); o.height = Math.ceil(h); return [o, o.getContext('2d')]; };
-      const T = { point: 450, white: 450, flood: 1500, voidIn: 500, splats: 2600, crack: 220, shatter: 1300 };
+      const T = { point: 450, white: 450, flood: 1500, voidIn: 500, splats: 5000, crack: 750, shatter: 2000 };
       const tW = T.point, tF = tW + T.white, tV = tF + T.flood, tS = tV + T.voidIn + T.splats, tC = tS + T.crack, total = tC + T.shatter;
 
       // a ragged blob outline: a circle pushed around by a few waves, with the odd tendril
@@ -1165,39 +1170,27 @@
       // 2. the information flood: an ink blot of the void spilling outward, shot through with streaks
       const ink = blob(140, 1.15), drops = Array.from({ length: 40 }, () => ({ a: rnd(0, 6.283), d: rnd(1.05, 1.6), r: rnd(.01, .045), shape: blob(14, .5) }));
       const SC = ['255,255,255', '255,45,80', '140,70,255', '255,255,255', '230,120,255'];
-      // 3. the void: a dark nebula, a black hole with a gold-to-teal ring, and white paint
-      const [neb, nx] = off(W, H);
-      { const bg = nx.createRadialGradient(cx, cy, 0, cx, cy, D); bg.addColorStop(0, '#101826'); bg.addColorStop(1, '#03050a'); nx.fillStyle = bg; nx.fillRect(0, 0, W, H);
-        nx.filter = `blur(${S0 * .04}px)`;
-        for (let i = 0; i < 26; i++) { const x = rnd(0, W), y = rnd(0, H), r = rnd(S0 * .08, S0 * .3);
-          nx.fillStyle = Math.random() < .6 ? `rgba(${rnd(60, 110)},${rnd(110, 160)},${rnd(170, 220)},${rnd(.08, .2)})` : `rgba(200,220,240,${rnd(.04, .1)})`;
-          nx.beginPath(); nx.ellipse(x, y, r * rnd(1.2, 2.6), r, rnd(-.6, .6), 0, 7); nx.fill(); }
-        nx.filter = 'none';
-        for (let i = 0; i < 160; i++) { nx.fillStyle = `rgba(220,235,255,${rnd(.15, .6)})`; nx.fillRect(rnd(0, W), rnd(0, H), rnd(.6, 1.6), rnd(.6, 1.6)); } }
-      const BH = S0 * .19, hx = cx - W * .05, hy = cy + H * .04;
-      const splat = (R) => {                                                       // a splash of white paint, droplets thrown off, holes punched through
-        const [o, x] = off(R * 5, R * 5), m = R * 2.5;
-        x.fillStyle = '#E4E6EC';
-        tracePath(x, blob(80, .9), m, m, R); x.fill();
-        for (let i = 0; i < 4; i++) { const a = rnd(0, 6.283), d = R * rnd(.6, 1.1); tracePath(x, blob(40, .8), m + Math.cos(a) * d, m + Math.sin(a) * d, R * rnd(.35, .6)); x.fill(); }
-        for (let i = 0; i < 16; i++) { const a = rnd(0, 6.283), d = R * rnd(1.1, 1.9), r = R * rnd(.015, .07); x.beginPath(); x.arc(m + Math.cos(a) * d, m + Math.sin(a) * d, r, 0, 7); x.fill(); }
-        const sh = x.createRadialGradient(m - R * .3, m - R * .3, R * .2, m, m, R * 2);   // a little depth in the paint
-        sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(120,135,160,.35)');
-        x.globalCompositeOperation = 'source-atop'; x.fillStyle = sh; x.fillRect(0, 0, R * 5, R * 5);
-        x.globalCompositeOperation = 'destination-out';
-        for (let i = 0; i < 16; i++) { const a = rnd(0, 6.283), d = R * rnd(0, .9), r = R * rnd(.03, .14); x.beginPath(); x.arc(m + Math.cos(a) * d, m + Math.sin(a) * d, r, 0, 7); x.fill(); }
-        return o;
-      };
-      const splats = [[-.28, -.22, .2], [.24, -.16, .17], [-.2, .26, .15], [.3, .24, .16]].map(([fx, fy, fr], i) =>
-        ({ x: cx + fx * W, y: cy + fy * H, R: S0 * fr, at: tV + T.voidIn + 250 + i * 520, img: splat(S0 * fr) }));
-      const [ringC, rx] = off(BH * 6, BH * 6);                                       // the accretion ring, painted once, turned while it plays
-      { const m = BH * 3;
-        const cg = rx.createConicGradient ? rx.createConicGradient(-2.2, m, m) : null;
-        if (cg) { [[0, 'rgba(255,215,150,.95)'], [.18, 'rgba(250,240,210,.85)'], [.4, 'rgba(120,210,225,.55)'], [.62, 'rgba(60,120,170,.2)'], [.8, 'rgba(140,200,215,.5)'], [1, 'rgba(255,215,150,.95)']].forEach(([o2, col]) => cg.addColorStop(o2, col)); }
-        rx.lineCap = 'round'; rx.filter = `blur(${BH * .05}px)`;
-        for (const [w, a] of [[BH * .55, .18], [BH * .3, .35], [BH * .12, .7], [BH * .04, 1]]) { rx.globalAlpha = a; rx.strokeStyle = cg || 'rgba(200,220,230,.8)'; rx.lineWidth = w;
-          rx.beginPath(); rx.ellipse(m, m, BH * 1.75, BH * 1.62, 0, 0, 7); rx.stroke(); }
-        rx.filter = 'none'; rx.globalAlpha = 1; }
+      // 3. the void: deep space, a black hole with a bright accretion ring, and fluid white paint
+      const BH = S0 * .2, hx = cx, hy = cy;
+      const swirl = Array.from({ length: 70 }, () => ({ r: rnd(1.04, 2.1), a: rnd(0, 6.283), len: rnd(.4, 1.6), w: rnd(1, 4.5), o: rnd(.15, .55), tint: Math.random() }));
+      const wisps = Array.from({ length: 26 }, () => ({ a: rnd(-.5, .5), d: rnd(1.6, 3.4), r: rnd(18, 60), v: rnd(.02, .06), o: rnd(.08, .22) }));
+      // the paint, cut from the reference artwork: black ink lands on the ring, white paint bursts in from the edges
+      const splatImg = new Image(); let splatSrc = splatImg;
+      splatImg.onload = () => { const [o, x] = off(splatImg.naturalWidth, splatImg.naturalHeight);   // bake a soft glow around the paint
+        x.filter = 'blur(5px)'; x.globalAlpha = .9; x.drawImage(splatImg, 0, 0); x.filter = 'none'; x.globalAlpha = 1; x.drawImage(splatImg, 0, 0); splatSrc = o; };
+      splatImg.src = 'domain-splats.webp';
+      const ATLAS = { w0: [0, 0, 172, 363, 0, 0], w1: [174, 0, 307, 310, 429, 0], w2: [0, 365, 380, 185, 307, 276], w3: [382, 365, 138, 108, 0, 353],
+                      b1: [522, 365, 115, 125, 150, 140], b2: [639, 365, 115, 120, 285, 215] };          // [sx, sy, w, h, x and y in the 736×461 artwork]
+      const kW = Math.max(W / 736, H / 461), kH = BH / 60;                           // white paint covers the screen; black ink sits on the ring
+      const splats = ['b1', 'w0', 'b2', 'w1', 'w2', 'w3'].map((id, i) => { const [sx, sy, w, h, rx, ry] = ATLAS[id], dark = id[0] === 'b', k = dark ? kH : kW;
+        const x = dark ? hx + (rx - 288) * k : (W - 736 * k) / 2 + rx * k, y = dark ? hy + (ry - 229) * k : (H - 461 * k) / 2 + ry * k;
+        return { sx, sy, w, h, x, y, dark, dw: w * k, dh: h * k, at: tV + T.voidIn + 300 + i * 470 }; });
+      const wordAt = tV + T.voidIn + 300 + splats.length * 470 + 150;                // 無量空処 lands last, in the heart of the black hole
+      const haze = (() => { const [o, x] = off(W, H); x.filter = `blur(${S0 * .05}px)`;   // a band of blue-grey haze through the black hole
+        for (let i = 0; i < 30; i++) { const px = rnd(-.1, 1.1) * W, py = hy + rnd(-.13, .13) * H * (1 - Math.abs(px / W - .5)), rr = rnd(S0 * .05, S0 * .14);
+          x.fillStyle = `rgba(${rnd(100, 150)},${rnd(140, 175)},${rnd(180, 210)},${rnd(.12, .28)})`; x.beginPath(); x.ellipse(px, py, rr * rnd(1.6, 3), rr, rnd(-.3, .3), 0, 7); x.fill(); }
+        return o; })();
+      const dashes = Array.from({ length: 70 }, () => { const a = rnd(0, 6.283), d = rnd(.35, 1.1) * D; return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, a: a + rnd(-.3, .3), l: rnd(4, 16), o: rnd(.4, .9) }; });
 
       const drawFlood = (t) => {
         const p = Math.min(1, (t - tF) / T.flood), R = D * (.06 + .62 * outQ(p / .8)) + D * 1.1 * Math.pow(Math.max(0, (p - .78) / .22), 2);   // spreads, then swallows the screen
@@ -1216,42 +1209,72 @@
         g.restore(); g.restore();
       };
       const drawVoid = (t) => {
-        g.drawImage(neb, 0, 0, W, H);
-        const rot = (t - tV) / 4000, wob = 1 + .015 * Math.sin(t / 300);
-        g.save(); g.globalCompositeOperation = 'lighter'; g.translate(hx, hy); g.rotate(rot); g.scale(wob, wob);
-        g.drawImage(ringC, -BH * 3, -BH * 3, BH * 6, BH * 6); g.restore();
-        const sh = g.createRadialGradient(hx, hy, BH * .9, hx, hy, BH * 1.35);       // the black hole and the shadow around it
-        sh.addColorStop(0, 'rgba(0,0,0,1)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = sh; g.beginPath(); g.arc(hx, hy, BH * 1.35, 0, 7); g.fill();
-        g.fillStyle = '#000'; g.beginPath(); g.arc(hx, hy, BH, 0, 7); g.fill();
-        let kick = 0;
-        for (const s2 of splats) {                                                    // bam … bam … bam
-          const u = t - s2.at; if (u < 0) continue;
-          const pop = u < 140 ? 1.25 - .25 * outQ(u / 140) : 1; if (u < 120) kick = Math.max(kick, 1 - u / 120);
-          g.drawImage(s2.img, s2.x - s2.R * 2.5 * pop, s2.y - s2.R * 2.5 * pop, s2.R * 5 * pop, s2.R * 5 * pop);
+        const sp = g.createRadialGradient(cx, cy, 0, cx, cy, D); sp.addColorStop(0, 'rgb(16,28,46)'); sp.addColorStop(1, 'rgb(3,7,14)');
+        g.fillStyle = sp; g.fillRect(0, 0, W, H);
+        g.drawImage(haze, Math.sin((t - tV) / 2500) * 12, 0, W, H);
+        const rot = (t - tV) / 1000;
+        for (const w of wisps) {                                                      // wisps drifting off to the side
+          const x = hx + BH * w.d + (t - tV) * w.v, y = hy + BH * w.a * 1.4;
+          const wg = g.createRadialGradient(x, y, 0, x, y, w.r); wg.addColorStop(0, `rgba(190,225,240,${w.o})`); wg.addColorStop(1, 'rgba(190,225,240,0)');
+          g.fillStyle = wg; g.beginPath(); g.arc(x, y, w.r, 0, 7); g.fill();
         }
-        const kt = Math.max(0, Math.min(1, (t - (tV + T.voidIn + 250)) / 600));         // 無量空処
-        if (kt > 0) { g.save(); g.globalAlpha = kt; g.fillStyle = '#fff'; g.shadowColor = 'rgba(170,200,255,.7)'; g.shadowBlur = 24;
-          g.font = `500 ${Math.round(Math.min(64, Math.max(28, W * .05)))}px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-          if (g.letterSpacing !== undefined) g.letterSpacing = '.25em';
-          g.fillText('無量空処', cx, H * .86); g.restore(); }
+        const ring = g.createRadialGradient(hx, hy, BH * .98, hx, hy, BH * 2.2);       // accretion ring, all the way round
+        ring.addColorStop(0, 'rgba(235,248,255,.95)'); ring.addColorStop(.12, 'rgba(175,220,245,.8)');
+        ring.addColorStop(.35, 'rgba(95,165,220,.5)'); ring.addColorStop(.62, 'rgba(55,115,185,.22)'); ring.addColorStop(1, 'rgba(40,90,160,0)');
+        g.fillStyle = ring; g.beginPath(); g.arc(hx, hy, BH * 2.2, 0, 7); g.fill();
+        g.save(); g.lineCap = 'round';
+        for (const s2 of swirl) {                                                     // streams of light circling it, faster near the centre
+          const a0 = s2.a + rot * (2.2 / s2.r), col = s2.tint < .3 ? '110,175,230' : s2.tint < .6 ? '175,222,248' : '240,250,255';
+          g.strokeStyle = `rgba(${col},${s2.o})`; g.lineWidth = s2.w; g.beginPath(); g.arc(hx, hy, BH * s2.r, a0, a0 + s2.len); g.stroke();
+        }
+        for (const [k2, a] of [[1.45, .35], [1.95, .22]]) for (const [w, m] of [[9, .25], [2, 1]]) { g.strokeStyle = `rgba(160,215,245,${a * m})`; g.lineWidth = w;   // brighter bands in the disc
+          g.beginPath(); g.arc(hx, hy, BH * k2, 0, 7); g.stroke(); }
+        g.shadowBlur = 0; g.restore();
+        g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath();   // flecks of light hanging in the void
+        for (const d of dashes) { g.moveTo(d.x, d.y); g.lineTo(d.x + Math.cos(d.a) * d.l, d.y + Math.sin(d.a) * d.l); }
+        g.stroke();
+        g.fillStyle = '#000'; g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = BH * .15;
+        g.beginPath(); g.arc(hx, hy, BH, 0, 7); g.fill(); g.shadowBlur = 0;
+        let kick = 0;
+        const land = (at) => { const u = t - at; if (u < 0) return -1; if (u < 120) kick = Math.max(kick, 1 - u / 120); return u < 150 ? 1.3 - .3 * outQ(u / 150) : 1; };
+        for (const s2 of splats) {                                                    // bam … bam … bam … bam
+          const pop = land(s2.at); if (pop < 0 || !splatImg.complete || !splatImg.naturalWidth) continue;
+          const mx = s2.x + s2.dw / 2, my = s2.y + s2.dh / 2;
+          g.drawImage(s2.dark ? splatImg : splatSrc, s2.sx, s2.sy, s2.w, s2.h, mx - s2.dw / 2 * pop, my - s2.dh / 2 * pop, s2.dw * pop, s2.dh * pop);
+        }
+        const wp = land(wordAt);                                                      // …and 無量空処
+        if (wp > 0) { g.save(); g.translate(hx, hy); g.scale(wp, wp); g.fillStyle = '#fff'; g.shadowColor = 'rgba(180,215,255,.8)'; g.shadowBlur = 18;
+          const fs = Math.round(BH * .3); g.font = `600 ${fs}px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+          if (g.letterSpacing !== undefined) g.letterSpacing = `${Math.round(fs * .18)}px`;
+          g.fillText('無量空処', fs * .09, 0); g.restore(); }
         return kick;
       };
 
       // 5. it shatters: cracks run across, then the pieces fall away and the page is back
       let snap = null, shards = null;
-      const makeShards = () => {
+      const makeShards = () => {                                                  // crackle glass: irregular cells, like a crazed glass ball
         [snap] = off(c.width, c.height); snap.getContext('2d').drawImage(c, 0, 0);
-        const cols = W > 700 ? 8 : 5, rows = W > 700 ? 6 : 8, gx = W / cols, gy = H / rows, pt = [];
-        for (let j = 0; j <= rows; j++) { pt.push([]); for (let i = 0; i <= cols; i++) {
-          const edge = i === 0 || j === 0 || i === cols || j === rows; pt[j].push([i * gx + (edge ? 0 : rnd(-.35, .35) * gx), j * gy + (edge ? 0 : rnd(-.35, .35) * gy)]); } }
-        shards = [];
-        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-          const a = pt[j][i], b = pt[j][i + 1], d2 = pt[j + 1][i], e = pt[j + 1][i + 1], tris = Math.random() < .5 ? [[a, b, e], [a, e, d2]] : [[a, b, d2], [b, e, d2]];
-          for (const tri of tris) { const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3, dx = mx - cx, dy = my - cy, dd = Math.hypot(dx, dy) || 1;
-            shards.push({ tri, mx, my, vx: dx / dd * rnd(.15, .55), vy: dy / dd * rnd(.15, .55) - rnd(.05, .2), vr: rnd(-.003, .003), delay: dd / D * 250 + rnd(0, 120) }); }
-        }
+        const cols = W > 700 ? 13 : 7, rows = W > 700 ? 8 : 12, gx = W / cols, gy = H / rows, seeds = [];
+        for (let j2 = 0; j2 < rows; j2++) for (let i2 = 0; i2 < cols; i2++) seeds.push([(i2 + .5 + rnd(-.42, .42)) * gx, (j2 + .5 + rnd(-.42, .42)) * gy]);
+        const clip = (poly, [ax, ay], [bx, by]) => {                               // keep the half of the polygon nearer to a than to b
+          const nx = bx - ax, ny = by - ay, k = (nx * (ax + bx) + ny * (ay + by)) / 2, inside = p => p[0] * nx + p[1] * ny <= k, out = [];
+          poly.forEach((p, n) => { const q = poly[(n + 1) % poly.length], ip = inside(p), iq = inside(q);
+            if (ip) out.push(p);
+            if (ip !== iq) { const dp = p[0] * nx + p[1] * ny - k, dq = q[0] * nx + q[1] * ny - k, f = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); } });
+          return out; };
+        const reach = Math.hypot(gx, gy) * 2.6;
+        shards = seeds.map(sd => {
+          let poly = [[0, 0], [W, 0], [W, H], [0, H]];
+          for (const o of seeds) if (o !== sd && Math.hypot(o[0] - sd[0], o[1] - sd[1]) < reach) poly = clip(poly, sd, o);
+          const mx = poly.reduce((a2, p) => a2 + p[0], 0) / poly.length, my = poly.reduce((a2, p) => a2 + p[1], 0) / poly.length, dx = mx - cx, dy = my - cy, dd = Math.hypot(dx, dy) || 1;
+          const fine = Array.from({ length: 2 + Math.floor(rnd(0, 3)) }, () => { const p = poly[Math.floor(rnd(0, poly.length))], f = rnd(.3, .7);   // hairline cracks inside each cell
+            return [p, [p[0] + (mx - p[0]) * f + rnd(-8, 8), p[1] + (my - p[1]) * f + rnd(-8, 8)]]; });
+          return { poly, mx, my, dd, fine, vx: dx / dd * rnd(.08, .22) + rnd(-.04, .04), vy: dy / dd * rnd(.08, .22) - rnd(.03, .09), vr: rnd(-.004, .004),
+                   spin: rnd(.004, .012), delay: dd / D * 420 + rnd(0, 160), puffed: 0 };
+        });
       };
+      let cracks = null; const motes = [];
+
 
       await new Promise(done => {
         const t0 = performance.now();
@@ -1278,19 +1301,39 @@
             if (inA < 1) { g.fillStyle = `rgba(5,3,8,${1 - inA})`; g.fillRect(0, 0, W, H); }   // the ink has covered everything; the void resolves out of it
             if (kick > 0) { g.fillStyle = `rgba(255,255,255,${.25 * kick})`; g.fillRect(0, 0, W, H); c.style.transform = `translate(${rnd(-6, 6) * kick}px, ${rnd(-6, 6) * kick}px)`; }
             else c.style.transform = '';
-          } else {                                                                  // 5. crack, then shatter
-            if (!shards) { drawVoid(t); makeShards(); g.clearRect(0, 0, W, H); }
-            const u = t - tS;
-            for (const s2 of shards) {
-              const v = Math.max(0, u - T.crack - s2.delay), fall = v * v * .0006;
-              const x0 = s2.vx * v, y0 = s2.vy * v + fall, rot = s2.vr * v, a = Math.max(0, 1 - v / 900);
-              if (a <= 0) continue;
-              g.save(); g.globalAlpha = a; g.translate(s2.mx + x0, s2.my + y0); g.rotate(rot); g.translate(-s2.mx, -s2.my);
-              g.beginPath(); g.moveTo(...s2.tri[0]); g.lineTo(...s2.tri[1]); g.lineTo(...s2.tri[2]); g.closePath(); g.save(); g.clip();
-              g.drawImage(snap, 0, 0, W, H); g.restore();
-              g.strokeStyle = `rgba(255,255,255,${u < T.crack ? .9 : .5})`; g.lineWidth = 1; g.stroke();   // bright cracks along every edge
-              g.restore();
+          } else {                                                                  // 5. it crazes like glass, then breaks into crystal shards that evaporate
+            if (!shards) { c.style.transform = ''; drawVoid(t); makeShards(); }
+            const u = t - tS, front = D * 1.25 * outQ(u / T.crack);
+            const outline = (s2) => { g.beginPath(); s2.poly.forEach(([px, py], n) => n ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); };
+            if (u < T.crack) {                                                      // cracks spread out across the glass
+              g.drawImage(snap, 0, 0, W, H);
+              g.lineJoin = 'round'; g.lineCap = 'round';
+              for (const [w, col] of [[3, 'rgba(0,0,0,.45)'], [1.3, 'rgba(235,242,250,.95)']]) { g.strokeStyle = col; g.lineWidth = w;
+                for (const s2 of shards) if (s2.dd < front) { outline(s2); g.stroke(); g.beginPath(); for (const [a2, b2] of s2.fine) { g.moveTo(...a2); g.lineTo(...b2); } g.stroke(); } }
+              const gl = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(1, front)); gl.addColorStop(0, 'rgba(220,235,255,.12)'); gl.addColorStop(1, 'rgba(220,235,255,0)');
+              g.fillStyle = gl; g.fillRect(0, 0, W, H);
+            } else {
+              for (const s2 of shards) {                                            // each shard tumbles away, catching the light, and dissolves
+                const v = u - T.crack - s2.delay;
+                if (v < 0) { g.save(); outline(s2); g.clip(); g.drawImage(snap, 0, 0, W, H); g.restore(); g.strokeStyle = 'rgba(235,242,250,.9)'; g.lineWidth = 1.3; outline(s2); g.stroke(); continue; }
+                const life = Math.max(0, 1 - v / 950); if (life <= 0) continue;
+                const x0 = s2.vx * v, y0 = s2.vy * v - v * v * .00012, flip = Math.cos(v * s2.spin), sc = .35 + .65 * life;
+                g.save(); g.globalAlpha = Math.min(1, life * 1.4); g.translate(s2.mx + x0, s2.my + y0); g.rotate(s2.vr * v); g.scale(sc * Math.max(.08, Math.abs(flip)), sc); g.translate(-s2.mx, -s2.my);
+                outline(s2); g.save(); g.clip(); g.drawImage(snap, 0, 0, W, H);
+                const sheen = g.createLinearGradient(s2.mx - 60, s2.my - 60, s2.mx + 60, s2.my + 60);   // crystal sheen sweeping across as it turns
+                const k = .5 + .5 * Math.sin(v * s2.spin * 1.7);
+                sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(Math.min(.98, Math.max(.02, k)), `rgba(225,240,255,${.55 * (1 - life * .4)})`); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+                g.fillStyle = sheen; g.fillRect(s2.mx - 400, s2.my - 400, 800, 800); g.restore();
+                g.strokeStyle = `rgba(240,248,255,${.9 * life})`; g.lineWidth = 1.4; g.stroke();
+                g.restore();
+                if (Math.random() < .5 * (1 - life) + .05) motes.push({ x: s2.mx + x0 + rnd(-20, 20), y: s2.my + y0 + rnd(-20, 20), vx: rnd(-.03, .03), vy: rnd(-.06, -.01), b: performance.now(), l: rnd(500, 900), s: rnd(1.5, 4) });
+              }
             }
+            g.save(); g.globalCompositeOperation = 'lighter';                        // sparkles left behind as the shards evaporate
+            for (let n = motes.length - 1; n >= 0; n--) { const m2 = motes[n], a2 = (now - m2.b) / m2.l; if (a2 >= 1) { motes.splice(n, 1); continue; }
+              const x = m2.x + m2.vx * (now - m2.b), y = m2.y + m2.vy * (now - m2.b), tw = (1 - a2) * (.6 + .4 * Math.sin((now - m2.b) / 40 + n)), sz = m2.s * (1 - a2 * .5);
+              g.fillStyle = `rgba(215,235,255,${tw})`; g.fillRect(x - sz, y - .6, sz * 2, 1.2); g.fillRect(x - .6, y - sz, 1.2, sz * 2); }
+            g.restore();
           }
           t < total ? requestAnimationFrame(frame) : done();
         })(t0);
