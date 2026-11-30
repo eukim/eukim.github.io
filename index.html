@@ -233,7 +233,7 @@
 
   /* Header avatar: headshot that flips to the Miro photo on hover */
   header.top .name { display: inline-flex; align-items: center; gap: .7rem; }
-  .avatar { position: relative; width: 2.6rem; height: 2.6rem; flex: none; perspective: 400px; }
+  .avatar { position: relative; width: 2.6rem; height: 2.6rem; flex: none; perspective: 400px; cursor: pointer; }
   .avatar .face { position: absolute; inset: 0; border-radius: 50%; background-repeat: no-repeat; backface-visibility: hidden;
                   box-shadow: 0 0 0 2px var(--celadon), 0 0 0 3.5px var(--plum); }
   .avatar .pm   { background-image: url(NewHeadshot.jpg); background-size: 200%; background-position: 50% 0%; }
@@ -1392,6 +1392,7 @@
       if (typed === 'gojo') { typed = ''; trigger(); }
     });
     document.querySelector('.mugen')?.addEventListener('click', trigger);
+    document.querySelector('.avatar')?.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); trigger(); });   // the header avatar is a way in too
   })();
 </script>
 </body>
