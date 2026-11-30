@@ -736,7 +736,7 @@
       };
       const swirlA = plasma(70, false), swirlB = plasma(50, true);
       const bolt = (x1, y1, x2, y2, d) => {
-        if (Math.hypot(x2 - x1, y2 - y1) < 6) return [[x1, y1], [x2, y2]];
+        if (Math.hypot(x2 - x1, y2 - y1) < 4) return [[x1, y1], [x2, y2]];
         const mx = (x1 + x2) / 2 + rnd(-d, d), my = (y1 + y2) / 2 + rnd(-d, d);
         return bolt(x1, y1, mx, my, d * .55).concat(bolt(mx, my, x2, y2, d * .55).slice(1));
       };
@@ -771,65 +771,76 @@
         return c;
       };
       const bubbleKinds = [0, 1.5, 4].map(bubbleSprite);                          // sharp, slightly soft, out of focus
-      // Hollow Purple: a soft swirling orb with no hard edge, a white-hot heart and crackling lightning
-      const SW = [['255,95,230', 'lighter'], ['235,185,255', 'lighter'], ['110,30,200', 'source-over'], ['200,120,255', 'lighter']];
-      const strands = Array.from({ length: 16 }, () => { const r = rnd(.22, .92);
-        return { r, len: rnd(.9, 2.6), a: rnd(0, 6.283), sp: rnd(.7, 1.3) / (r + .25), w: rnd(6, 16) * (1.1 - r * .4), k: SW[Math.floor(rnd(0, SW.length))],
-                 o: rnd(.3, .55), ox: rnd(-.06, .06), oy: rnd(-.06, .06) }; });
+      // Hollow Purple, after the reference: a glowing inner sphere sunk in a deep violet ring, a whirl of
+      // magenta currents around it, a wide lavender haze, and lightning crawling across the front
+      const MAG = ['200,60,245', 'lighter'], PINK = ['235,130,255', 'lighter'], LIL = ['160,90,250', 'lighter'], DEEP = ['100,25,190', 'source-over'];
+      const ringFlow = Array.from({ length: 26 }, (_, i) => ({ r: rnd(.6, .93), len: rnd(.6, 1.7), a: rnd(0, 6.283), sp: rnd(.7, 1.2), w: rnd(4, 12),
+        k: [MAG, DEEP, MAG, LIL, DEEP, PINK][i % 6], o: rnd(.3, .55), curl: rnd(.03, .1) }));
+      const coreWisps = Array.from({ length: 7 }, () => ({ r: rnd(.45, .95), len: rnd(.6, 1.3), a: rnd(0, 6.283), sp: rnd(.8, 1.4), w: rnd(4, 9), o: rnd(.12, .22), curl: rnd(.02, .08) }));
       const swirlCanvas = [document.createElement('canvas'), document.createElement('canvas')];
       const swirlCtx = n => swirlCanvas.map(c => { if (c.width !== n) c.width = c.height = n; return c.getContext('2d'); });
+      const current = (x, ox, oy, R0, s2, a0, sc, rp) => {                          // one tapered current: nested passes, each shorter and thinner
+        for (const [f0, wm, am] of [[0, 1, .4], [.12, .7, .6], [.25, .45, .85], [.37, .25, 1]]) {
+          x.strokeStyle = `rgba(${s2.k ? s2.k[0] : '255,235,255'},${s2.o * am})`; x.lineWidth = Math.max(.5, s2.w * sc * wm * (rp / 130));
+          x.beginPath();
+          for (let q = 0; q <= 16; q++) { const f = f0 + (1 - 2 * f0) * q / 16, ang = a0 + s2.len * f, rr = R0 * (1 - s2.curl * f);
+            const px = ox + Math.cos(ang) * rr, py = oy + Math.sin(ang) * rr; q ? x.lineTo(px, py) : x.moveTo(px, py); }
+          x.stroke();
+        }
+      };
       const drawPurple = (rp, t, alpha) => {
-        rp *= 1.2;
-        const pulse = 1 + .03 * Math.sin(t / 95) + .015 * Math.sin(t / 37);
+        rp *= 1.35;                                                                 // rp: the outer edge of the whirl
+        const pulse = 1 + .025 * Math.sin(t / 95) + .012 * Math.sin(t / 37);
+        const ri = rp * .5 * pulse, icx = cx - rp * .03, icy = cy - rp * .03;        // the inner sphere sits a touch up and left
         g.save(); g.globalAlpha = alpha;
-        g.globalCompositeOperation = 'lighter';
-        const halo = g.createRadialGradient(cx, cy, rp * .5, cx, cy, rp * 2.4 * pulse);   // the wide lavender haze it sits in
-        halo.addColorStop(0, 'rgba(200,130,255,.55)'); halo.addColorStop(.3, 'rgba(175,100,255,.32)'); halo.addColorStop(.6, 'rgba(150,80,240,.12)'); halo.addColorStop(1, 'rgba(130,60,230,0)');
-        g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, rp * 2.4 * pulse, 0, 6.2832); g.fill();
-        g.globalCompositeOperation = 'source-over';
-        const body = g.createRadialGradient(cx, cy, 0, cx, cy, rp * 1.08);             // violet body that melts into the haze: no hard rim
-        body.addColorStop(0, 'rgba(245,225,255,1)'); body.addColorStop(.28, 'rgba(205,120,255,1)'); body.addColorStop(.6, 'rgba(150,55,240,.95)');
-        body.addColorStop(.82, 'rgba(125,40,220,.8)'); body.addColorStop(.93, 'rgba(150,70,240,.4)'); body.addColorStop(1, 'rgba(160,90,250,0)');
-        g.fillStyle = body; g.beginPath(); g.arc(cx, cy, rp * 1.08, 0, 6.2832); g.fill();
-        // currents whirling around the centre, faster further in: painted small and scaled up so they smear softly, tapering at both ends
-        const SC = .16, n = Math.ceil(rp * 2.3 * SC), h = n / 2, [lit, deep] = swirlCtx(n);
+        const halo = g.createRadialGradient(cx, cy, rp * .7, cx, cy, rp * 1.6);       // wide lavender haze
+        halo.addColorStop(0, 'rgba(150,60,240,.95)'); halo.addColorStop(.3, 'rgba(150,75,240,.55)'); halo.addColorStop(.65, 'rgba(140,80,235,.2)'); halo.addColorStop(1, 'rgba(130,80,230,0)');
+        g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, rp * 1.6, 0, 6.2832); g.fill();
+        const body = g.createRadialGradient(cx, cy, rp * .4, cx, cy, rp * 1.02);     // the whirl's violet body
+        body.addColorStop(0, 'rgba(130,40,220,1)'); body.addColorStop(.55, 'rgba(150,50,235,.95)'); body.addColorStop(.85, 'rgba(165,70,242,.65)'); body.addColorStop(1, 'rgba(165,80,242,0)');
+        g.fillStyle = body; g.beginPath(); g.arc(cx, cy, rp * 1.02, 0, 6.2832); g.fill();
+        // currents: painted small and scaled up so they smear softly
+        const SC = .2, n = Math.ceil(rp * 2.1 * SC), h = n / 2, [lit, deep] = swirlCtx(n);
         lit.clearRect(0, 0, n, n); deep.clearRect(0, 0, n, n); lit.lineCap = deep.lineCap = 'round';
-        for (const s2 of strands) {
-          const x = s2.k[1] === 'lighter' ? lit : deep, a0 = s2.a + t / 650 * s2.sp, ox = h + s2.ox * rp * SC, oy = h + s2.oy * rp * SC;
-          for (const [f0, wm, am] of [[0, 1, .4], [.12, .7, .6], [.25, .45, .85], [.37, .25, 1]]) {   // nested passes, each shorter and thinner: a smooth taper
-            x.strokeStyle = `rgba(${s2.k[0]},${s2.o * am})`; x.lineWidth = Math.max(.5, s2.w * SC * 2 * wm * (rp / 130));
-            x.beginPath();
-            for (let q = 0; q <= 16; q++) { const f = f0 + (1 - 2 * f0) * q / 16, ang = a0 + s2.len * f, rr = rp * SC * s2.r * (1 - .32 * f);   // each current curls inward
-              const px = ox + Math.cos(ang) * rr, py = oy + Math.sin(ang) * rr; q ? x.lineTo(px, py) : x.moveTo(px, py); }
-            x.stroke();
-          }
-        }
+        for (const s2 of ringFlow) current(s2.k[1] === 'lighter' ? lit : deep, h, h, rp * SC * s2.r, s2, s2.a + t / 900 * s2.sp, SC * 1.6, rp);
         g.imageSmoothingQuality = 'high';
-        g.globalCompositeOperation = 'source-over'; g.drawImage(swirlCanvas[1], cx - h / SC, cy - h / SC, n / SC, n / SC);
+        g.drawImage(swirlCanvas[1], cx - h / SC, cy - h / SC, n / SC, n / SC);
         g.globalCompositeOperation = 'lighter'; g.drawImage(swirlCanvas[0], cx - h / SC, cy - h / SC, n / SC, n / SC);
-        g.lineCap = 'round';                                                         // a few crisp highlights riding the brightest currents
-        for (let m = 0; m < 4; m++) { const s2 = strands[m];
-          g.strokeStyle = 'rgba(255,235,255,.3)'; g.lineWidth = 1; g.beginPath();
-          for (let q = 0; q <= 14; q++) { const f = .2 + .4 * q / 14, ang = s2.a + t / 650 * s2.sp + s2.len * f, rr = rp * s2.r * (1 - .32 * f);
-            const px = cx + s2.ox * rp + Math.cos(ang) * rr, py = cy + s2.oy * rp + Math.sin(ang) * rr; q ? g.lineTo(px, py) : g.moveTo(px, py); }
-          g.stroke(); }
+        g.globalCompositeOperation = 'source-over';
+        const band = g.createRadialGradient(icx, icy, ri * .9, icx + rp * .02, icy + rp * .03, ri * 1.32);   // the deep violet ring the sphere sits in
+        band.addColorStop(0, 'rgba(90,18,180,0)'); band.addColorStop(.25, 'rgba(95,20,185,.9)'); band.addColorStop(.5, 'rgba(110,30,200,.55)'); band.addColorStop(1, 'rgba(120,40,210,0)');
+        g.fillStyle = band; g.beginPath(); g.arc(icx, icy, ri * 1.35, 0, 6.2832); g.fill();
+        const inner = g.createRadialGradient(icx - ri * .1, icy - ri * .12, 0, icx, icy, ri);   // the glowing inner sphere
+        inner.addColorStop(0, 'rgba(255,250,255,1)'); inner.addColorStop(.25, 'rgba(250,222,255,.97)'); inner.addColorStop(.6, 'rgba(215,150,255,.93)');
+        inner.addColorStop(.95, 'rgba(185,110,248,.75)'); inner.addColorStop(1, 'rgba(170,90,245,.4)');
+        g.fillStyle = inner; g.beginPath(); g.arc(icx, icy, ri, 0, 6.2832); g.fill();
+        g.save(); g.beginPath(); g.arc(icx, icy, ri, 0, 6.2832); g.clip();           // soft light swirling inside it
+        g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+        lit.clearRect(0, 0, n, n);
+        for (const s2 of coreWisps) current(lit, h, h, ri * SC * s2.r, s2, s2.a + t / 700 * s2.sp, SC * 1.6, rp);
+        g.drawImage(swirlCanvas[0], icx - h / SC, icy - h / SC, n / SC, n / SC);
+        g.restore();
         g.globalCompositeOperation = 'lighter';
-        const cr = rp * .48 * pulse, core = g.createRadialGradient(cx, cy, 0, cx, cy, cr);   // white-hot heart
-        core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(.3, 'rgba(255,240,255,.8)'); core.addColorStop(.7, 'rgba(235,170,255,.25)'); core.addColorStop(1, 'rgba(210,130,255,0)');
-        g.fillStyle = core; g.beginPath(); g.arc(cx, cy, cr, 0, 6.2832); g.fill();
-        if (t - lastBolt > 110) {                                                    // one branching bolt, redrawn every flicker
+        const bloom = g.createRadialGradient(icx - ri * .08, icy - ri * .1, 0, icx, icy, ri * 1.2);   // its light spills over its own edge
+        bloom.addColorStop(0, 'rgba(255,245,255,.25)'); bloom.addColorStop(.55, 'rgba(250,215,255,.14)'); bloom.addColorStop(1, 'rgba(230,170,255,0)');
+        g.fillStyle = bloom; g.beginPath(); g.arc(icx, icy, ri * 1.2, 0, 6.2832); g.fill();
+        if (t - lastBolt > 130) {                                                    // lightning crawling across the front, with a few forks
           lastBolt = t;
-          const a = rnd(0, 6.283), r0 = rp * rnd(.05, .2), r1 = rp * rnd(.75, .95);
-          const main = bolt(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a + rnd(-.5, .5)) * r1, cy + Math.sin(a + rnd(-.5, .5)) * r1, rp * .12);
-          const [bx, by] = main[Math.floor(main.length * rnd(.3, .6))], b2 = a + rnd(-1, 1);
-          bolts = [main, bolt(bx, by, bx + Math.cos(b2) * rp * .38, by + Math.sin(b2) * rp * .38, rp * .07)];
+          const a = rnd(-2.3, -1.6), b = a + Math.PI + rnd(-.35, .35);
+          const main = bolt(icx + Math.cos(a) * ri * 1.55, icy + Math.sin(a) * ri * 1.55, icx + Math.cos(b) * ri * 1.15, icy + Math.sin(b) * ri * 1.15, ri * .45);
+          bolts = [main];
+          for (let f = 0; f < 2; f++) { const [bx, by] = main[Math.floor(main.length * rnd(.2, .6))], d = rnd(0, 6.283), L = ri * rnd(.55, .95);
+            bolts.push(bolt(bx, by, bx + Math.cos(d) * L, by + Math.sin(d) * L, ri * .22)); }
         }
-        const fl = 1 - Math.min(1, (t - lastBolt) / 110) * .5;
-        g.lineJoin = 'round';
-        for (const pts of bolts) for (const [w, col, blur] of [[5, `rgba(220,150,255,${.45 * fl})`, 16], [1.6, `rgba(255,255,255,${fl})`, 6]]) {
-          g.strokeStyle = col; g.lineWidth = w; g.shadowColor = '#E2B8FF'; g.shadowBlur = blur;
-          g.beginPath(); pts.forEach(([px, py], n) => n ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
-        }
+        const fl = 1 - Math.min(1, (t - lastBolt) / 130) * .35;
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        g.globalCompositeOperation = 'source-over'; g.shadowBlur = 0;               // a violet shadow under each bolt so it reads over the bright core
+        bolts.forEach((pts, bi) => { g.strokeStyle = `rgba(110,35,200,${.4 * fl})`; g.lineWidth = bi ? 4 : 5.5;
+          g.beginPath(); pts.forEach(([px, py], m) => m ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); });
+        g.globalCompositeOperation = 'lighter';
+        bolts.forEach((pts, bi) => { for (const [w, col, blur] of [[10, `rgba(210,130,255,${.3 * fl})`, 18], [4, `rgba(240,200,255,${.55 * fl})`, 8], [1.8, `rgba(255,255,255,${fl})`, 3]]) {
+          g.strokeStyle = col; g.lineWidth = bi ? w * .7 : w; g.shadowColor = '#E7C2FF'; g.shadowBlur = blur;
+          g.beginPath(); pts.forEach(([px, py], m) => m ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); } });
         g.shadowBlur = 0; g.restore(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       };
 
