@@ -706,11 +706,20 @@
       const RED = 'rgba(255,40,60,.8)', BLUE = 'rgba(60,170,255,.8)';
       const red = globe('rgb(190,18,34)', 'rgba(255,95,95,1)', RED), blue = globe('rgb(28,112,220)', 'rgba(120,225,255,1)', BLUE);
 
+      const wispsTrail = Array.from({ length: 7 }, () => ({ oy: rnd(-.7, .7), len: rnd(.5, 1), w: rnd(.05, .14), o: rnd(.5, 1), sp: rnd(.7, 1.4), ph: rnd(0, 6.283), drift: rnd(-.25, .25) }));
       const drawPlanet = (img, x, y, dir, glow, a = 1, trail = 1) => {
-        const tail = g.createLinearGradient(x - dir * R * 3.2, 0, x, 0);      // trailing smear
-        tail.addColorStop(0, 'rgba(0,0,0,0)'); tail.addColorStop(1, glow.replace('.8)', '.3)'));
-        g.fillStyle = tail; g.globalAlpha = a * trail;
-        for (const [oy, h] of [[-.45, .22], [0, .3], [.45, .2]]) g.fillRect(Math.min(x, x - dir * R * 3.2), y + R * oy - R * h / 2, R * 3.2, R * h);
+        const tail = g.createLinearGradient(x - dir * R * 3.4, 0, x, 0);      // wisps of light streaming off behind it
+        tail.addColorStop(0, 'rgba(0,0,0,0)'); tail.addColorStop(1, glow.replace('.8)', '.35)'));
+        g.save(); g.strokeStyle = tail; g.lineCap = 'round'; const now2 = performance.now();
+        for (const w of wispsTrail) {
+          const y0 = y + R * w.oy, L = R * 3.4 * w.len;
+          for (const [lw, al] of [[R * w.w * 2.2, .25], [R * w.w, .55]]) {
+            g.globalAlpha = a * trail * al * w.o; g.lineWidth = lw; g.beginPath(); g.moveTo(x - dir * R * .4, y0);
+            for (let st = 1; st <= 10; st++) { const f = st / 10, wav = Math.sin(f * 4 + now2 / 260 * w.sp + w.ph) * R * .12 * f;
+              g.lineTo(x - dir * (R * .4 + L * f), y0 + wav + R * w.drift * f * f); }
+            g.stroke(); }
+        }
+        g.restore(); g.globalAlpha = a * trail;
         for (let i = 4; i >= 1; i--) { g.globalAlpha = .1 * (1 - i / 5) * a * trail; g.drawImage(img, x - dir * i * R * .22 - R, y - R, R * 2, R * 2); }
         g.globalAlpha = a; g.save(); g.shadowColor = glow; g.shadowBlur = R * .7;
         g.drawImage(img, x - R, y - R, R * 2, R * 2); g.restore(); g.globalAlpha = 1;
@@ -1169,6 +1178,14 @@
 
       // 2. the information flood: an ink blot of the void spilling outward, shot through with streaks
       const ink = blob(140, 1.15), drops = Array.from({ length: 40 }, () => ({ a: rnd(0, 6.283), d: rnd(1.05, 1.6), r: rnd(.01, .045), shape: blob(14, .5) }));
+      { let sp = Array.from({ length: ink.length }, () => rnd(.55, 1.5));                  // each part of the edge reaches out at its own pace…
+        for (let pass = 0; pass < 3; pass++) sp = sp.map((v, n) => (sp[(n - 1 + sp.length) % sp.length] + v * 2 + sp[(n + 1) % sp.length]) / 4);
+        ink.forEach((p, n) => { p[2] = sp[n] * (p[1] > 1.25 ? 1.5 : 1); });              // …tendrils fastest
+        drops.forEach(d => { d.a = ink[Math.floor(rnd(0, ink.length))][0]; d.ahead = rnd(.04, .3); d.r = rnd(.006, .022); }); }
+      const tracePathAt = (x, pts, ox, oy, grow) => { x.beginPath();                    // the blot at a given moment: every vertex at its own distance
+        const P = pts.map(([a, k, s2]) => { const rr = D * (.03 + grow * s2 * k); return [ox + Math.cos(a) * rr, oy + Math.sin(a) * rr]; });
+        P.forEach((p, i) => { const q = P[(i + 1) % P.length], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; i ? x.quadraticCurveTo(p[0], p[1], mx, my) : x.moveTo(mx, my); });
+        x.closePath(); };
       const SC = ['255,255,255', '255,45,80', '140,70,255', '255,255,255', '230,120,255'];
       // 3. the void: deep space, a black hole with a bright accretion ring, and fluid white paint
       const BH = S0 * .2, hx = cx, hy = cy;
@@ -1193,14 +1210,16 @@
       const dashes = Array.from({ length: 70 }, () => { const a = rnd(0, 6.283), d = rnd(.35, 1.1) * D; return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, a: a + rnd(-.3, .3), l: rnd(4, 16), o: rnd(.4, .9) }; });
 
       const drawFlood = (t) => {
-        const p = Math.min(1, (t - tF) / T.flood), R = D * (.06 + .62 * outQ(p / .8)) + D * 1.1 * Math.pow(Math.max(0, (p - .78) / .22), 2);   // spreads, then swallows the screen
+        const p = Math.min(1, (t - tF) / T.flood), grow = .9 * Math.pow(p, 1.35) + 1.6 * Math.pow(Math.max(0, (p - .7) / .3), 2.2), R = D * (.03 + grow);   // creeps out across the white until it covers it
         g.fillStyle = '#FAFAFC'; g.fillRect(0, 0, W, H);
-        g.save(); g.translate(rnd(-2, 2), rnd(-2, 2));
-        const body = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.2);
+        g.save(); g.translate(rnd(-1.5, 1.5), rnd(-1.5, 1.5));
+        const body = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.3);
         body.addColorStop(0, '#120a1c'); body.addColorStop(.7, '#0a0710'); body.addColorStop(1, '#050308');
-        g.fillStyle = body; tracePath(g, ink, cx, cy, R); g.fill();
-        for (const d of drops) { tracePath(g, d.shape, cx + Math.cos(d.a) * R * d.d, cy + Math.sin(d.a) * R * d.d, R * d.r * 1.3); g.fill(); }
-        g.save(); tracePath(g, ink, cx, cy, R); g.clip(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+        g.fillStyle = body; tracePathAt(g, ink, cx, cy, grow); g.fill();
+        for (const d of drops) {                                                     // spatters land just ahead of the spreading edge
+          const edge = ink.find(v => v[0] >= d.a) || ink[0], dist = D * (.03 + grow * edge[2] * edge[1]) * (1 + d.ahead);
+          tracePath(g, d.shape, cx + Math.cos(d.a) * dist, cy + Math.sin(d.a) * dist, D * d.r * (.4 + grow)); g.fill(); }
+        g.save(); tracePathAt(g, ink, cx, cy, grow); g.clip(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
         SC.forEach((col, ci) => { g.strokeStyle = `rgba(${col},${ci % 3 ? .55 : .7})`; g.lineWidth = ci === 0 ? 1 : 1.6; g.beginPath();   // information streaking out
           for (let n = 0; n < 34; n++) { const a = rnd(0, 6.283), r0 = rnd(0, R * .4), r1 = r0 + rnd(R * .25, R * 1.1);
             g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); }
@@ -1254,24 +1273,30 @@
       let snap = null, shards = null;
       const makeShards = () => {                                                  // crackle glass: irregular cells, like a crazed glass ball
         [snap] = off(c.width, c.height); snap.getContext('2d').drawImage(c, 0, 0);
-        const cols = W > 700 ? 13 : 7, rows = W > 700 ? 8 : 12, gx = W / cols, gy = H / rows, seeds = [];
-        for (let j2 = 0; j2 < rows; j2++) for (let i2 = 0; i2 < cols; i2++) seeds.push([(i2 + .5 + rnd(-.42, .42)) * gx, (j2 + .5 + rnd(-.42, .42)) * gy]);
+        const ix = cx + rnd(-.06, .06) * W, iy = cy + rnd(-.06, .06) * H, seeds = [], N = W > 700 ? 120 : 80;   // where it gives way
+        for (let n = 0; n < N; n++) { const a = rnd(0, 6.283), rr = D * 1.35 * Math.pow(Math.random(), 1.9);                 // tiny fragments at the impact, big slabs at the edges
+          const sx2 = ix + Math.cos(a) * rr * rnd(.9, 1.1), sy2 = iy + Math.sin(a) * rr * rnd(.9, 1.1);
+          if (sx2 > 0 && sx2 < W && sy2 > 0 && sy2 < H) seeds.push([sx2, sy2]); }
+        for (let n = 0; n < 18; n++) seeds.push([rnd(0, W), rnd(0, H)]);
         const clip = (poly, [ax, ay], [bx, by]) => {                               // keep the half of the polygon nearer to a than to b
           const nx = bx - ax, ny = by - ay, k = (nx * (ax + bx) + ny * (ay + by)) / 2, inside = p => p[0] * nx + p[1] * ny <= k, out = [];
           poly.forEach((p, n) => { const q = poly[(n + 1) % poly.length], ip = inside(p), iq = inside(q);
             if (ip) out.push(p);
             if (ip !== iq) { const dp = p[0] * nx + p[1] * ny - k, dq = q[0] * nx + q[1] * ny - k, f = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); } });
           return out; };
-        const reach = Math.hypot(gx, gy) * 2.6;
+        const reach = D * 3;
         shards = seeds.map(sd => {
           let poly = [[0, 0], [W, 0], [W, H], [0, H]];
           for (const o of seeds) if (o !== sd && Math.hypot(o[0] - sd[0], o[1] - sd[1]) < reach) poly = clip(poly, sd, o);
-          const mx = poly.reduce((a2, p) => a2 + p[0], 0) / poly.length, my = poly.reduce((a2, p) => a2 + p[1], 0) / poly.length, dx = mx - cx, dy = my - cy, dd = Math.hypot(dx, dy) || 1;
+          if (poly.length < 3) return null;
+          const mx = poly.reduce((a2, p) => a2 + p[0], 0) / poly.length, my = poly.reduce((a2, p) => a2 + p[1], 0) / poly.length, dx = mx - ix, dy = my - iy, dd = Math.hypot(dx, dy) || 1;
+          const area = Math.abs(poly.reduce((a2, p, n) => { const q = poly[(n + 1) % poly.length]; return a2 + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2, size = Math.sqrt(area) / 80;
           const fine = Array.from({ length: 2 + Math.floor(rnd(0, 3)) }, () => { const p = poly[Math.floor(rnd(0, poly.length))], f = rnd(.3, .7);   // hairline cracks inside each cell
             return [p, [p[0] + (mx - p[0]) * f + rnd(-8, 8), p[1] + (my - p[1]) * f + rnd(-8, 8)]]; });
-          return { poly, mx, my, dd, fine, vx: dx / dd * rnd(.08, .22) + rnd(-.04, .04), vy: dy / dd * rnd(.08, .22) - rnd(.03, .09), vr: rnd(-.004, .004),
-                   spin: rnd(.004, .012), delay: dd / D * 420 + rnd(0, 160), puffed: 0 };
-        });
+          const kick = rnd(.06, .3) / Math.max(.5, size);                           // small pieces fly fast, big ones lumber
+          return { poly, mx, my, dd, fine, vx: dx / dd * kick + rnd(-.05, .05), vy: dy / dd * kick - rnd(0, .1), vr: rnd(-.006, .006) / Math.max(.6, size),
+                   spin: rnd(.003, .014), delay: dd / D * 520 + rnd(0, 420) * Math.random(), life: rnd(700, 1300) };
+        }).filter(Boolean);
       };
       let cracks = null; const motes = [];
 
@@ -1303,7 +1328,7 @@
             else c.style.transform = '';
           } else {                                                                  // 5. it crazes like glass, then breaks into crystal shards that evaporate
             if (!shards) { c.style.transform = ''; drawVoid(t); makeShards(); }
-            const u = t - tS, front = D * 1.25 * outQ(u / T.crack);
+            const u = t - tS, front = D * 1.4 * outQ(u / T.crack);
             const outline = (s2) => { g.beginPath(); s2.poly.forEach(([px, py], n) => n ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); };
             if (u < T.crack) {                                                      // cracks spread out across the glass
               g.drawImage(snap, 0, 0, W, H);
@@ -1316,7 +1341,7 @@
               for (const s2 of shards) {                                            // each shard tumbles away, catching the light, and dissolves
                 const v = u - T.crack - s2.delay;
                 if (v < 0) { g.save(); outline(s2); g.clip(); g.drawImage(snap, 0, 0, W, H); g.restore(); g.strokeStyle = 'rgba(235,242,250,.9)'; g.lineWidth = 1.3; outline(s2); g.stroke(); continue; }
-                const life = Math.max(0, 1 - v / 950); if (life <= 0) continue;
+                const life = Math.max(0, 1 - v / s2.life); if (life <= 0) continue;
                 const x0 = s2.vx * v, y0 = s2.vy * v - v * v * .00012, flip = Math.cos(v * s2.spin), sc = .35 + .65 * life;
                 g.save(); g.globalAlpha = Math.min(1, life * 1.4); g.translate(s2.mx + x0, s2.my + y0); g.rotate(s2.vr * v); g.scale(sc * Math.max(.08, Math.abs(flip)), sc); g.translate(-s2.mx, -s2.my);
                 outline(s2); g.save(); g.clip(); g.drawImage(snap, 0, 0, W, H);
