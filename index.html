@@ -800,35 +800,66 @@
       const orbImg = new Image(); orbImg.src = 'hollow-purple.webp';             // the orb itself, from the reference artwork
       const drawPurple = (rp, t, alpha) => {
         if (orbImg.complete && orbImg.naturalWidth) {
-          const pulse = 1 + .025 * Math.sin(t / 95) + .012 * Math.sin(t / 37), D = rp * 2.9 * pulse;
+          const pulse = 1 + .025 * Math.sin(t / 95) + .012 * Math.sin(t / 37), D = rp * 2.9 * pulse, rs = D * .3;   // rs: the ball itself
+          if (t - lastBolt > rnd(90, 160)) {                                        // lightning in 3D: struck out from the ball in every direction,
+            lastBolt = t; bolts = [];                                               // some of it crawling over the surface and round the back
+            const dir3 = () => { const u = rnd(-1, 1), th = rnd(0, 6.283), q = Math.sqrt(1 - u * u); return [q * Math.cos(th), q * Math.sin(th), u]; };
+            const jag = (A, B, d) => { if (Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) < 3) return [A, B];
+              const M = [(A[0] + B[0]) / 2 + rnd(-d, d), (A[1] + B[1]) / 2 + rnd(-d, d), (A[2] + B[2]) / 2 + rnd(-d, d)];
+              return jag(A, M, d * .55).concat(jag(M, B, d * .55).slice(1)); };
+            for (let n = 0; n < (Math.random() < .5 ? 3 : 2); n++) {
+              const v = dir3(), L = D * rnd(.35, .6), w = dir3();
+              const A = v.map(c => c * rs * .85), B = v.map((c, k) => c * (rs + L) + w[k] * L * .25);
+              const main = jag(A, B, L * .12); bolts.push(main);
+              for (let f = 0; f < 2; f++) { const P = main[Math.floor(main.length * rnd(.3, .85))], dd = dir3(), FL = D * rnd(.08, .2), nv = Math.hypot(...P) || 1;
+                bolts.push(jag(P, P.map((c, k) => c + (c / nv * .7 + dd[k] * .5) * FL), FL * .25)); }
+            }
+            const p0 = dir3(), p1 = dir3(), arc = [];                                // one bolt clinging to the surface
+            for (let k = 0; k <= 28; k++) { const f = k / 28, m = p0.map((c, n) => c * (1 - f) + p1[n] * f), nm = Math.hypot(...m) || 1, rr = rs * (1.02 + rnd(-.03, .05));
+              arc.push(m.map(c => c / nm * rr + rnd(-1.5, 1.5))); }
+            bolts.push(arc);
+          }
+          const spin = t / 1800, cs = Math.cos(spin), sn = Math.sin(spin), F = D * 3;   // the whole web turns slowly around the ball
+          const proj = ([X, Y, Z]) => { const x = X * cs + Z * sn, z = -X * sn + Z * cs, k = F / (F - z); return [cx + x * k, cy + Y * k, z, k]; };
+          const fl = 1 - Math.min(1, (t - lastBolt) / 140) * .4;
+          const drawBolts = (front) => {                                            // near parts thicker and brighter; the far side sits behind the ball
+            g.lineJoin = 'round'; g.lineCap = 'round';
+            for (const [w, col, blur] of [[3.4, `rgba(195,120,255,${.28 * fl})`, 0], [1.5, `rgba(232,200,255,${.65 * fl})`, 4], [.8, `rgba(255,255,255,${fl})`, 0]]) {
+              g.strokeStyle = col; g.shadowColor = '#D9A6FF'; g.shadowBlur = blur;
+              for (const pts of bolts) { const P = pts.map(proj);
+                for (let m = 1; m < P.length; m++) { const a2 = P[m - 1], b2 = P[m]; if ((a2[2] + b2[2] > 0) !== front) continue;
+                  g.globalAlpha = alpha * (front ? 1 : .5); g.lineWidth = w * D / 450 * (a2[3] + b2[3]) / 2;
+                  g.beginPath(); g.moveTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.stroke(); } }
+            }
+            g.shadowBlur = 0;
+          };
           g.save(); g.globalAlpha = alpha; g.globalCompositeOperation = 'lighter';
           const glow = g.createRadialGradient(cx, cy, D * .25, cx, cy, D * .75);     // let it light up the dark around it
           glow.addColorStop(0, 'rgba(160,70,245,.5)'); glow.addColorStop(1, 'rgba(140,60,240,0)');
           g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, D * .75, 0, 6.2832); g.fill();
-          g.globalCompositeOperation = 'source-over';
+          drawBolts(false);                                                         // bolts on the far side, behind the ball
+          g.globalAlpha = alpha; g.globalCompositeOperation = 'source-over';
           g.translate(cx, cy); g.rotate(t / 2600);                                  // the whole thing turns slowly
           g.drawImage(orbImg, -D / 2, -D / 2, D, D);
           g.globalCompositeOperation = 'lighter';                                   // and its light flickers
           g.globalAlpha = alpha * (.12 + .12 * Math.abs(Math.sin(t / 70) * Math.sin(t / 23)));
           g.drawImage(orbImg, -D / 2, -D / 2, D, D);
-          g.setTransform(dpr, 0, 0, dpr, 0, 0);
-          if (t - lastBolt > rnd(90, 160)) {                                        // lightning crawling over it, in the artwork's style:
-            lastBolt = t; bolts = [];                                               // thin white threads, finely jagged, with a lilac glow
-            for (let n = 0; n < (Math.random() < .5 ? 3 : 2); n++) {
-              const a = rnd(0, 6.283), r0 = D * rnd(.04, .12), r1 = D * rnd(.6, .9), b = a + rnd(-.35, .35);   // struck out from the heart of the orb
-              const main = bolt(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(b) * r1, cy + Math.sin(b) * r1, D * .1);
-              bolts.push(main);
-              for (let f = 0; f < 3; f++) { const [bx, by] = main[Math.floor(main.length * rnd(.25, .85))], d = Math.atan2(by - cy, bx - cx) + rnd(-.8, .8), L = D * rnd(.12, .3);   // forks keep heading outward
-                bolts.push(bolt(bx, by, bx + Math.cos(d) * L, by + Math.sin(d) * L, L * .3)); }
-            }
-          }
-          const fl = 1 - Math.min(1, (t - lastBolt) / 140) * .4;
-          g.globalAlpha = alpha; g.lineJoin = 'round'; g.lineCap = 'round';
-          for (const [w, col, blur] of [[3.4, `rgba(195,120,255,${.28 * fl})`, 0], [1.5, `rgba(232,200,255,${.65 * fl})`, 4], [.8, `rgba(255,255,255,${fl})`, 0]]) {
-            g.strokeStyle = col; g.lineWidth = w * D / 450; g.shadowColor = '#D9A6FF'; g.shadowBlur = blur;
-            g.beginPath(); for (const pts of bolts) pts.forEach(([px, py], m) => m ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
-          }
-          g.shadowBlur = 0;
+          g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = alpha;
+          g.save(); g.beginPath(); g.arc(cx, cy, rs * 1.05, 0, 6.2832); g.clip();   // shape it like a ball: lit from the upper left, shadowed lower right
+          g.globalCompositeOperation = 'source-over';
+          const shade = g.createRadialGradient(cx - rs * .35, cy - rs * .4, rs * .3, cx, cy, rs * 1.1);
+          shade.addColorStop(0, 'rgba(30,0,60,0)'); shade.addColorStop(.7, 'rgba(30,0,60,.12)'); shade.addColorStop(1, 'rgba(25,0,50,.45)');
+          g.fillStyle = shade; g.fillRect(cx - rs * 1.1, cy - rs * 1.1, rs * 2.2, rs * 2.2);
+          g.globalCompositeOperation = 'lighter';
+          const spec = g.createRadialGradient(cx - rs * .38, cy - rs * .42, 0, cx - rs * .38, cy - rs * .42, rs * .55);
+          spec.addColorStop(0, 'rgba(255,240,255,.35)'); spec.addColorStop(1, 'rgba(255,240,255,0)');
+          g.fillStyle = spec; g.fillRect(cx - rs * 1.1, cy - rs * 1.1, rs * 2.2, rs * 2.2);
+          g.restore();
+          g.globalCompositeOperation = 'lighter';                                   // a thin rim of light where the ball curves away
+          const rim = g.createRadialGradient(cx, cy, rs * .9, cx, cy, rs * 1.12);
+          rim.addColorStop(0, 'rgba(220,170,255,0)'); rim.addColorStop(.5, 'rgba(225,180,255,.3)'); rim.addColorStop(1, 'rgba(200,140,255,0)');
+          g.fillStyle = rim; g.beginPath(); g.arc(cx, cy, rs * 1.12, 0, 6.2832); g.fill();
+          drawBolts(true);                                                          // bolts on the near side, in front
           g.restore(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
           return;
         }
@@ -1264,23 +1295,35 @@
           const wg = g.createRadialGradient(x, y, 0, x, y, w.r); wg.addColorStop(0, `rgba(190,225,240,${w.o})`); wg.addColorStop(1, 'rgba(190,225,240,0)');
           g.fillStyle = wg; g.beginPath(); g.arc(x, y, w.r, 0, 7); g.fill();
         }
-        const ring = g.createRadialGradient(hx, hy, BH * .98, hx, hy, BH * 2.2);       // accretion ring, all the way round
-        ring.addColorStop(0, 'rgba(235,248,255,.95)'); ring.addColorStop(.12, 'rgba(175,220,245,.8)');
-        ring.addColorStop(.35, 'rgba(95,165,220,.5)'); ring.addColorStop(.62, 'rgba(55,115,185,.22)'); ring.addColorStop(1, 'rgba(40,90,160,0)');
-        g.fillStyle = ring; g.beginPath(); g.arc(hx, hy, BH * 2.2, 0, 7); g.fill();
-        g.save(); g.lineCap = 'round';
-        for (const s2 of swirl) {                                                     // streams of light circling it, faster near the centre
-          const a0 = s2.a + rot * (2.2 / s2.r), col = s2.tint < .3 ? '110,175,230' : s2.tint < .6 ? '175,222,248' : '240,250,255';
-          g.strokeStyle = `rgba(${col},${s2.o})`; g.lineWidth = s2.w; g.beginPath(); g.arc(hx, hy, BH * s2.r, a0, a0 + s2.len); g.stroke();
-        }
-        for (const [k2, a] of [[1.45, .35], [1.95, .22]]) for (const [w, m] of [[9, .25], [2, 1]]) { g.strokeStyle = `rgba(160,215,245,${a * m})`; g.lineWidth = w;   // brighter bands in the disc
-          g.beginPath(); g.arc(hx, hy, BH * k2, 0, 7); g.stroke(); }
-        g.shadowBlur = 0; g.restore();
+        const par = Math.sin((t - tV) / 3000);                                       // a slow drift: near things move more than far ones
         g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath();   // flecks of light hanging in the void
-        for (const d of dashes) { g.moveTo(d.x, d.y); g.lineTo(d.x + Math.cos(d.a) * d.l, d.y + Math.sin(d.a) * d.l); }
+        for (const d of dashes) { const dx = par * 14 * (d.l / 10); g.moveTo(d.x + dx, d.y); g.lineTo(d.x + dx + Math.cos(d.a) * d.l, d.y + Math.sin(d.a) * d.l); }
         g.stroke();
+        const halo = g.createRadialGradient(hx, hy, BH * .98, hx, hy, BH * 1.7);       // light bent all the way round the hole
+        halo.addColorStop(0, 'rgba(235,248,255,.95)'); halo.addColorStop(.15, 'rgba(175,220,245,.7)'); halo.addColorStop(.45, 'rgba(95,165,220,.3)'); halo.addColorStop(1, 'rgba(40,90,160,0)');
+        g.fillStyle = halo; g.beginPath(); g.arc(hx, hy, BH * 1.7, 0, 7); g.fill();
+        const TILT = .3, rot2 = (t - tV) / 1000;                                       // the accretion disc, tilted toward us
+        const disc = (front) => {
+          g.save(); g.beginPath(); front ? g.rect(0, hy, W, H) : g.rect(0, 0, W, hy); g.clip();   // the far half passes behind the hole, the near half in front
+          g.translate(hx, hy); g.scale(1, TILT);
+          const dg = g.createRadialGradient(0, 0, BH * 1.05, 0, 0, BH * 2.9);
+          dg.addColorStop(0, 'rgba(230,245,255,.85)'); dg.addColorStop(.2, 'rgba(160,210,245,.55)'); dg.addColorStop(.55, 'rgba(80,140,205,.25)'); dg.addColorStop(1, 'rgba(40,90,160,0)');
+          g.fillStyle = dg; g.beginPath(); g.arc(0, 0, BH * 2.9, 0, 7); g.arc(0, 0, BH * 1.05, 0, 7, true); g.fill();
+          g.lineCap = 'round';
+          for (const s2 of swirl) {                                                   // streams of light circling it, faster near the centre
+            const a0 = s2.a + rot2 * (2.2 / s2.r), col = s2.tint < .3 ? '110,175,230' : s2.tint < .6 ? '175,222,248' : '240,250,255';
+            g.strokeStyle = `rgba(${col},${s2.o})`; g.lineWidth = s2.w / TILT * .5; g.beginPath(); g.arc(0, 0, BH * (s2.r * 1.3), a0, a0 + s2.len); g.stroke();
+          }
+          for (const [k2, a] of [[1.6, .35], [2.3, .22]]) { g.strokeStyle = `rgba(170,220,250,${a})`; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, BH * k2, 0, 7); g.stroke(); }
+          g.restore();
+        };
+        disc(false);
         g.fillStyle = '#000'; g.shadowColor = 'rgba(0,0,0,.9)'; g.shadowBlur = BH * .15;
         g.beginPath(); g.arc(hx, hy, BH, 0, 7); g.fill(); g.shadowBlur = 0;
+        const ph = g.createRadialGradient(hx, hy, BH * .97, hx, hy, BH * 1.08);       // a hair-thin photon ring right at the edge
+        ph.addColorStop(0, 'rgba(255,255,255,0)'); ph.addColorStop(.4, 'rgba(240,250,255,.8)'); ph.addColorStop(1, 'rgba(200,230,255,0)');
+        g.fillStyle = ph; g.beginPath(); g.arc(hx, hy, BH * 1.08, 0, 7); g.fill();
+        disc(true);
         let kick = 0;
         const land = (at) => { const u = t - at; if (u < 0) return -1; if (u < 120) kick = Math.max(kick, 1 - u / 120); return u < 150 ? 1.3 - .3 * outQ(u / 150) : 1; };
         for (const s2 of splats) {                                                    // bam … bam … bam … bam
