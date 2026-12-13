@@ -999,17 +999,33 @@
         }
         g.globalAlpha = 1;
       };
+      const page = document.querySelector('.wrap'), html = document.documentElement; remember(html);
+      let warp = null;
+      if (mouse && page) {
+        warp = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); warp.setAttribute('width', '0'); warp.setAttribute('height', '0'); warp.style.position = 'absolute';
+        warp.innerHTML = '<filter id="hp-warp" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.010" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>';
+        document.body.appendChild(warp); remember(page);
+      }
+      const bend = amt => { if (!warp) return; const turb = warp.querySelector('feTurbulence'), dm = warp.querySelector('feDisplacementMap');
+        dm.setAttribute('scale', amt.toFixed(1)); turb.setAttribute('baseFrequency', (0.008 + 0.003 * Math.sin(performance.now() / 400)).toFixed(4));
+        page.style.filter = amt > .5 ? 'url(#hp-warp)' : ''; };
+      let impOn = false;
+      const impact = (on, force) => { if (on === impOn && !force) return; impOn = on; if (on) html.style.filter = 'invert(1) grayscale(1) contrast(1.9)'; else putBack(html); };
+      const unwarp = () => { impact(false, true); if (warp) { putBack(page); warp.remove(); warp = null; } };
       const fireHot = cloud(256, '255,244,255'), fireMid = cloud(256, '205,135,255'), fireDeep = cloud(256, '105,35,205');
       const debris = Array.from({ length: 90 }, () => ({ a: rnd(0, 6.283), v: rnd(.35, 1), w: rnd(1, 3), c: ['255,255,255', '235,200,255', '200,140,255'][Math.floor(rnd(0, 3))] }));
       await new Promise(done => {
         const t0 = performance.now(); let hpLast = t0;
         (function frame(now) {
-          if (cut) { restoreAll(); setTimeout(tidy, 300); return done(); }
+          if (cut) { unwarp(); restoreAll(); setTimeout(() => { impact(false, true); tidy(); }, 300); return done(); }
           const t = now - t0, dt = Math.min(50, now - hpLast); hpLast = now; g.clearRect(0, 0, W, H);
           const dark = t < T.travel ? .42 * Math.min(1, t / 350)
                      : t < tBoom + 1100 ? .42 + .46 * Math.min(1, (t - T.travel) / 300) + .08 * Math.max(0, Math.min(1, (t - (tBoom - 1000)) / 400))
                      : .96 * Math.max(0, 1 - (t - tBoom - 1100) / 400);
           g.fillStyle = `rgba(5,3,14,${dark})`; g.fillRect(0, 0, W, H);
+          bend(t < tMerge ? 0 : t < tBub ? 34 * Math.sin(Math.min(1, (t - tMerge) / T.merge) * Math.PI) : t < tHold ? 8 * Math.max(0, 1 - (t - tBub) / 1200)
+             : t < tBoom ? 18 * Math.max(0, (t - (tBoom - 1000)) / 1000) : t < tBoom + 400 ? 70 * (1 - (t - tBoom) / 400) : 0);
+          impact((t > tMerge + 260 && t < tMerge + 320) || (t > tBoom + 20 && t < tBoom + 90) || (t > tBoom + 130 && t < tBoom + 190));
           if (t < tMerge) {
             const p = ease(t / T.travel), dx = (W / 2 + R * 2) * (1 - p);
             const redX = cx - dx - R * .55 * p, blueX = cx + dx + R * .55 * p;
@@ -1103,7 +1119,8 @@
             if (flash > 0) { g.fillStyle = `rgba(255,252,255,${flash})`; g.fillRect(0, 0, W, H); }
           }
           lens(g, c, W, H, { bloom: .85, grain: .55, vignette: .45 * Math.min(1, dark) });
-          t < total ? requestAnimationFrame(frame) : (shake(0), done());
+          if (t >= tBoom + 400) unwarp();
+          t < total ? requestAnimationFrame(frame) : (shake(0), unwarp(), done());
         })(t0);
       });
       if (cut) await fade(L, 1, 0, 250);
@@ -1118,8 +1135,8 @@
       const rnd = (a, b) => a + Math.random() * (b - a);
       const outQ = p => 1 - Math.pow(1 - Math.min(1, Math.max(0, p)), 3);
       const off = (w, h) => { const o = document.createElement('canvas'); o.width = Math.ceil(w); o.height = Math.ceil(h); return [o, o.getContext('2d')]; };
-      const T = { point: 450, white: 450, flood: 2600, voidIn: 500, splats: 5000, crack: 750, shatter: 2000 };
-      const tW = T.point, tF = tW + T.white, tV = tF + T.flood, tS = tV + T.voidIn + T.splats, tC = tS + T.crack;
+      const T = { close: 1100, point: 450, white: 450, flood: 2600, voidIn: 500, splats: 5000, crack: 750, shatter: 2000 };
+      const tB = T.close, tW = tB + T.point, tF = tW + T.white, tV = tF + T.flood, tS = tV + T.voidIn + T.splats, tC = tS + T.crack;
       let total = tC + T.shatter;
 
       const blob = (n, rough) => { const ph = Array.from({ length: 5 }, () => rnd(0, 6.283)), sp = Array.from({ length: n }, () => Math.random() < .12 ? rnd(.2, .55) : 0);
@@ -1168,7 +1185,21 @@
       const infall = Array.from({ length: 90 }, () => ({ a: rnd(0, 6.283), v: rnd(.00012, .00028), ph: Math.random(), s: rnd(.8, 2), o: rnd(.35, .8) }));
 
       const streaks = Array.from({ length: 800 }, () => ({ a: rnd(0, 6.283), z: rnd(.05, 1), c: ['255,255,255', '255,120,220', '255,70,200', '255,70,200', '255,150,235', '210,140,255', '170,110,255'][Math.floor(rnd(0, 7))], w: rnd(.8, 3) }));
-      const GLYPHS = '0123456789ABCDEF無量空処情報∞01'.split(''), bits = Array.from({ length: 110 }, () => ({ a: rnd(0, 6.283), z: rnd(.05, 1), ch: GLYPHS[Math.floor(rnd(0, GLYPHS.length))] }));
+      const GLYPHS = '0123456789ABCDEF無量空処情報∞01'.split(''), bits = Array.from({ length: 70 }, () => ({ a: rnd(0, 6.283), z: rnd(.05, 1), ch: GLYPHS[Math.floor(rnd(0, GLYPHS.length))] }));
+      const own = [...new Set(((document.querySelector('.wrap') || document.body).innerText || '').split(/\s+/).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(w => w.length > 2 && w.length < 16))];
+      const pickWord = () => own.length ? own[Math.floor(rnd(0, own.length))] : GLYPHS[Math.floor(rnd(0, GLYPHS.length))];
+      const words = Array.from({ length: own.length ? 90 : 0 }, () => ({ a: rnd(0, 6.283), z: rnd(.05, 1), w: pickWord(), c: Math.random() < .3 ? '255,255,255' : Math.random() < .6 ? '255,190,240' : '215,170,255' }));
+      const barrier = Array.from({ length: 150 }, (_, n) => [n / 150 * 6.283, 1 + rnd(-.035, .035) + (Math.random() < .1 ? rnd(-.1, -.04) : 0)]);
+      const traceBarrier = (R, keep) => { if (!keep) g.beginPath(); barrier.forEach(([a, k], n) => { const x = cx + Math.cos(a) * R * k, y = cy + Math.sin(a) * R * k; n ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); };
+      const song = document.querySelector('.player audio'); let held = false, wasPlaying = false;
+      const block = e => { if (e.type !== 'keydown' || [' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) e.preventDefault(); };
+      const paralyze = on => {
+        if (on === held) return; held = on;
+        for (const ev of ['wheel', 'touchmove', 'keydown']) on ? addEventListener(ev, block, { passive: false, capture: true }) : removeEventListener(ev, block, { capture: true });
+        L.style.pointerEvents = on ? 'auto' : ''; L.style.cursor = on ? 'none' : '';
+        if (on) { wasPlaying = !!song && !song.paused; if (wasPlaying) song.pause(); }
+        else if (wasPlaying) song.play().catch(() => {});
+      };
       let warp = .0012, fLast = null;
       const drawFlood = (t) => {
         const p = Math.min(1, (t - tF) / T.flood), dt = Math.min(50, t - (fLast ?? t)); fLast = t;
@@ -1198,6 +1229,13 @@
           const rr = 40 / b.z + 20, sc = .6 + (1 - b.z) * 1.6;
           g.save(); g.translate(cx + Math.cos(b.a) * rr, cy + Math.sin(b.a) * rr); g.scale(sc, sc);
           g.fillStyle = `rgba(255,210,250,${Math.min(1, (1 - b.z) * 1.5) * .8})`; g.fillText(b.ch, 0, 0); g.restore();
+        }
+        g.font = '600 15px "Inter Tight", system-ui, sans-serif';
+        for (const w of words) {                                                       // everything on this page, all at once
+          w.z -= warp * dt * .7; if (w.z <= .05) { w.z = 1; w.a = rnd(0, 6.283); w.w = pickWord(); }
+          const rr = 34 / w.z + 14, sc = .45 + (1 - w.z) * 2.4;
+          g.save(); g.translate(cx + Math.cos(w.a) * rr, cy + Math.sin(w.a) * rr); g.scale(sc, sc);
+          g.fillStyle = `rgba(${w.c},${Math.min(1, (1 - w.z) * 1.6) * .85})`; g.fillText(w.w, 0, 0); g.restore();
         }
         g.restore();
       };
@@ -1289,11 +1327,21 @@
       await new Promise(done => {
         const t0 = performance.now(); let dLast = t0;
         (function frame(now) {
-          if (cut) return done();
+          if (cut) { paralyze(false); return done(); }
           const t = now - t0, dtD = Math.min(50, now - dLast); dLast = now; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-          if (t < tW) {
-            const p = t / T.point, r = 4 + 40 * p * p;
-            g.fillStyle = `rgba(250,250,255,${.15 * p})`; g.fillRect(0, 0, W, H);
+          paralyze(t >= tB * .85 && t < tS);
+          if (t < tB) {                                                                  // the barrier closes in; there is no outside any more
+            const p = t / T.close, q = p * p * p, R = D * 1.3 * (1 - q) + 2;
+            g.fillStyle = `rgba(4,3,10,${.25 * p})`; g.fillRect(0, 0, W, H);
+            g.save(); g.beginPath(); g.rect(0, 0, W, H); traceBarrier(R, true); g.fillStyle = '#030208'; g.fill('evenodd');
+            const rim = g.createRadialGradient(cx, cy, R * .82, cx, cy, R * 1.02);
+            rim.addColorStop(0, 'rgba(120,160,230,0)'); rim.addColorStop(.85, `rgba(140,175,240,${.12 + .2 * p})`); rim.addColorStop(1, 'rgba(225,235,255,0)');
+            traceBarrier(R); g.fillStyle = rim; g.fill();
+            g.lineJoin = 'miter'; g.strokeStyle = `rgba(215,228,255,${.35 + .5 * p})`; g.lineWidth = 1.4; traceBarrier(R); g.stroke();
+            g.restore();
+          } else if (t < tW) {
+            const p = (t - tB) / T.point, r = 4 + 40 * p * p;
+            g.fillStyle = '#030208'; g.fillRect(0, 0, W, H);
             g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
             const gl = g.createRadialGradient(cx, cy, 0, cx, cy, r * 3); gl.addColorStop(0, 'rgba(255,255,255,1)'); gl.addColorStop(.3, 'rgba(225,215,255,.6)'); gl.addColorStop(1, 'rgba(200,190,255,0)');
             g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, r * 3, 0, 7); g.fill();
@@ -1346,9 +1394,10 @@
             g.restore();
           }
           lens(g, c, W, H, { bloom: t >= tV ? .7 : 0, grain: .5, vignette: t >= tV ? .45 : 0 });
-          t < total ? requestAnimationFrame(frame) : done();
+          t < total ? requestAnimationFrame(frame) : (paralyze(false), done());
         })(t0);
       });
+      paralyze(false);
       c.style.transform = '';
       if (cut) await fade(L, 1, 0, 250);
       L.remove();
